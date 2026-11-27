@@ -524,6 +524,52 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .sender-gate .login-hint{margin-top:26px;font-size:17px;color:var(--cm-muted);}
 .sender-gate .link-daftar{color:var(--cm-gold-soft);text-decoration-thickness:1px;text-underline-offset:4px;}
 .sender-gate .link-daftar:hover{color:var(--cm-gold-light);}
+/* LOGIN ADMIN — versi terang mengikuti gambar referensi (khusus halaman Akses Admin) */
+.axl-lux{--ax-navy:#18284A;--ax-gold:#D4A437;--ax-champ:#F5D68A;--ax-hi:#FFF0BD;--ax-text:#18284A;--ax-muted:#4B5568;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:32px 16px;background:radial-gradient(ellipse at 80% 0%,rgba(245,214,138,.35),transparent 45%),radial-gradient(ellipse at 10% 100%,rgba(24,40,74,.10),transparent 50%),linear-gradient(180deg,#F7F5F0 0%,#ECEFF4 100%);font-family:'Outfit',sans-serif;}
+.axl-card{position:relative;width:100%;max-width:480px;border-radius:30px;padding:44px 40px 104px;overflow:hidden;border:1.5px solid transparent;background:radial-gradient(ellipse at 0% 0%,rgba(226,232,242,.9),transparent 45%) padding-box,radial-gradient(ellipse at 100% 75%,rgba(226,232,242,.7),transparent 40%) padding-box,linear-gradient(180deg,#FFFFFF 0%,#FBFBFD 60%,#F6F7FA 100%) padding-box,linear-gradient(140deg,var(--ax-champ) 0%,var(--ax-gold) 30%,#E9D29A 55%,var(--ax-gold) 80%,var(--ax-champ) 100%) border-box;box-shadow:0 0 0 6px rgba(255,255,255,.6),0 24px 60px rgba(24,40,74,.16),0 0 40px rgba(212,164,55,.18);animation:admIn .35s ease-out both;}
+.axl-card::before{content:"";position:absolute;left:12%;right:12%;top:-1px;height:2px;background:linear-gradient(90deg,transparent,var(--ax-hi),transparent);opacity:.9;pointer-events:none;}
+.axl-wave-top{position:absolute;top:0;right:0;width:62%;height:auto;pointer-events:none;}
+.axl-wave-bot{position:absolute;left:0;bottom:0;width:100%;height:92px;pointer-events:none;}
+.axl-dots{display:none;}
+.axl-in{position:relative;z-index:1;display:flex;flex-direction:column;align-items:stretch;}
+.axl-brand{align-self:center;width:220px;height:194px;margin-bottom:22px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:22px;}
+.axl-brand img{width:270px;height:270px;flex-shrink:0;max-width:none;mix-blend-mode:multiply;}
+.axl-title-row{display:flex;align-items:center;gap:14px;margin-bottom:14px;}
+.axl-line{flex:1;height:1.5px;background:linear-gradient(90deg,transparent,var(--ax-gold));}
+.axl-line.r{background:linear-gradient(90deg,var(--ax-gold),transparent);}
+.axl-badge{position:relative;display:inline-flex;align-items:center;gap:10px;padding:10px 26px;border-radius:999px;overflow:hidden;border:1.5px solid transparent;background:linear-gradient(180deg,#FFFBEF 0%,#FBEFCF 100%) padding-box,linear-gradient(135deg,var(--ax-hi),var(--ax-gold) 50%,var(--ax-champ)) border-box;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 6px 18px rgba(212,164,55,.22);white-space:nowrap;}
+.axl-badge::after{content:"";position:absolute;left:8%;right:8%;top:0;height:46%;border-radius:999px;background:linear-gradient(180deg,rgba(255,255,255,.7),transparent);pointer-events:none;}
+.axl-badge svg{position:relative;z-index:1;flex-shrink:0;filter:drop-shadow(0 1px 2px rgba(180,130,40,.35));}
+.axl-badge h1{position:relative;z-index:1;margin:0;font-family:'Outfit',sans-serif;font-size:30px;font-weight:700;line-height:1.1;color:var(--ax-navy);}
+.axl-badge h1 em{font-style:normal;background:linear-gradient(180deg,#E7B94E 0%,var(--ax-gold) 55%,#B5862A 100%);-webkit-background-clip:text;background-clip:text;color:transparent;}
+.axl-sub{text-align:center;font-size:16px;line-height:1.55;color:var(--ax-muted);margin-bottom:26px;}
+.axl-field{position:relative;margin-bottom:14px;}
+.axl-field svg{position:absolute;left:20px;top:50%;transform:translateY(-50%);color:var(--ax-navy);pointer-events:none;}
+.axl-inp{width:100%;height:62px;padding:0 18px 0 56px;border-radius:16px;border:1.5px solid #C9D0DC;background:linear-gradient(180deg,#FFFFFF 0%,#F6F8FB 100%);box-shadow:inset 0 1px 2px rgba(24,40,74,.05),0 2px 6px rgba(24,40,74,.05);color:var(--ax-navy);font-family:'Outfit',sans-serif;font-size:16px;outline:none;transition:border-color .18s,box-shadow .18s;}
+.axl-inp::placeholder{color:#6B7486;}
+.axl-inp:focus,.axl-inp:focus-visible{border-color:var(--ax-gold);box-shadow:0 0 0 3px rgba(212,164,55,.2),0 2px 10px rgba(212,164,55,.18);}
+.axl-inp:disabled{opacity:.65;}
+.axl-inp:-webkit-autofill,.axl-inp:-webkit-autofill:hover,.axl-inp:-webkit-autofill:focus{-webkit-text-fill-color:#18284A !important;-webkit-box-shadow:0 0 0 1000px #FFFFFF inset !important;caret-color:#18284A;}
+.axl-show{position:relative;width:100%;height:56px;margin-bottom:20px;border-radius:16px;border:1.5px solid #D7DCE5;background:linear-gradient(180deg,#FFFFFF 0%,#F4F6F9 100%);box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(24,40,74,.06);color:var(--ax-navy);font-family:'Outfit',sans-serif;font-size:17px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:border-color .18s,background .18s,transform .12s;}
+.axl-show:hover{border-color:rgba(212,164,55,.6);background:linear-gradient(180deg,#FFFFFF 0%,#FBF6EA 100%);}
+.axl-show:active{transform:translateY(1px);}
+.axl-btn{position:relative;overflow:hidden;width:100%;min-height:66px;border-radius:18px;border:1px solid rgba(255,240,189,.9);background:linear-gradient(180deg,#FBE3A0 0%,var(--ax-champ) 18%,#E4B44C 55%,var(--ax-gold) 80%,#C8952F 100%);color:#121826;font-family:'Outfit',sans-serif;font-size:23px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.85),inset 0 -3px 6px rgba(150,104,24,.3),0 12px 26px rgba(212,164,55,.32);transition:transform .18s,box-shadow .18s,filter .18s;}
+.axl-btn::before{content:"";position:absolute;left:0;right:0;top:0;height:48%;background:linear-gradient(180deg,rgba(255,255,255,.5),rgba(255,255,255,0));pointer-events:none;}
+.axl-btn::after{content:"";position:absolute;top:0;bottom:0;width:38%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-18deg);transition:left .55s ease;pointer-events:none;}
+.axl-btn:hover{transform:translateY(-1px);filter:brightness(1.03);box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -3px 6px rgba(150,104,24,.3),0 16px 32px rgba(212,164,55,.4);}
+.axl-btn:hover::after{left:120%;}
+.axl-btn:active{transform:translateY(1px);box-shadow:inset 0 2px 6px rgba(150,104,24,.4),0 6px 14px rgba(212,164,55,.25);}
+.axl-btn:disabled{opacity:.7;cursor:not-allowed;transform:none;filter:saturate(.8);}
+.axl-btn span,.axl-btn svg{position:relative;z-index:1;}
+.axl-err{margin-top:12px;padding:10px 14px;border-radius:12px;background:#FEF2F2;border:1px solid #FECACA;color:#B42318;font-size:14px;text-align:center;}
+.axl-note{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:26px;text-align:left;}
+.axl-note-ico{width:50px;height:50px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ax-gold);background:radial-gradient(circle at 35% 30%,#FFF6DC,#F8E6B8);box-shadow:0 4px 12px rgba(212,164,55,.2);}
+.axl-note p{margin:0;font-size:15px;line-height:1.55;color:var(--ax-muted);}
+@keyframes admIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+@media(max-width:520px){.axl-lux{padding:20px 14px;}.axl-card{padding:32px 20px 86px;border-radius:24px;}.axl-wave-bot{height:74px;}.axl-brand{width:176px;height:156px;margin-bottom:18px;}.axl-brand img{width:216px;height:216px;}.axl-title-row{gap:8px;}.axl-badge{padding:9px 18px;gap:8px;}.axl-badge h1{font-size:25px;}.axl-sub{font-size:14px;margin-bottom:20px;}.axl-inp{height:56px;font-size:15px;}.axl-show{height:50px;font-size:15px;}.axl-btn{min-height:58px;font-size:20px;}.axl-note{margin-top:20px;}.axl-note p{font-size:14px;}}
+@media(max-width:360px){.axl-line{display:none;}.axl-badge h1{font-size:22px;}}
+@media(max-height:640px){.axl-lux{align-items:flex-start;}}
+@media(prefers-reduced-motion:reduce){.axl-card{animation:none;}.axl-btn,.axl-btn::after,.axl-show,.axl-inp{transition:none;}.axl-btn:hover{transform:none;}}
 @media(max-width:1180px){.gate-quote{display:none;}.gate-clock{opacity:.3;}}
 @media(max-width:768px){.sender-gate{padding:24px 16px;}.sender-gate .login-card{width:100%;max-width:none;padding:28px 24px 26px;}.sender-gate .login-ttl{font-size:36px;}.sender-gate .login-sub{font-size:15px;margin-bottom:24px;}.gate-logo{width:196px;height:174px;margin-bottom:22px;}.gate-logo img{width:240px;height:240px;}.sender-gate .gate-inp-wrap .login-inp{height:58px;font-size:14px;padding-left:48px;padding-right:12px;}.gate-inp-ico{left:18px;}.sender-gate .login-show{height:52px;font-size:16px;}.sender-gate .login-btn{min-height:58px;font-size:19px;}.sender-gate .login-hint{font-size:15px;}.gate-clock{display:none;}.gate-bokeh{opacity:.5;}}
 @media(prefers-reduced-motion:reduce){.sender-gate .login-card{animation:none;}.sender-gate .login-btn,.sender-gate .login-btn:hover{transition:none;transform:none;}}
@@ -1709,20 +1755,69 @@ function AdminLogin({ onLogin }) {
     }
   }
   return (
-    <div className="admin-login-pg">
+    <div className="axl-lux">
       <style>{css}</style>
-      <div className="login-card">
-        <img className="login-brand-logo" src="/capsuleme-logo.png" alt="CapsuleMe"/>
-        <div className="login-ttl">Admin Access</div>
-        <div className="login-sub">Halaman ini hanya untuk administrator CapsuleMe.</div>
-        <input className="login-inp" type={showPass ? "text" : "password"} placeholder="Password admin" value={pass} onChange={e=>setPass(e.target.value)} onKeyDown={e=>e.key==="Enter"&&tryLogin()}/>
-        <button type="button" className="login-show" onClick={()=>setShowPass(v=>!v)}>
-          {showPass ? "Sembunyikan password" : "Tampilkan password"}
-        </button>
-        <button className="login-btn" onClick={tryLogin} disabled={loading}>{loading ? "Memeriksa…" : "Masuk →"}</button>
-        {err && <div className="login-err">🚫 {err}</div>}
-        <div className="login-hint">URL halaman ini bersifat rahasia.<br/>Jangan bagikan ke siapapun.</div>
-      </div>
+      <main className="axl-card">
+        <svg className="axl-wave-top" viewBox="0 0 300 190" preserveAspectRatio="xMaxYMin meet" aria-hidden="true">
+          <defs>
+            <linearGradient id="admGoldTop" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#FFF0BD"/><stop offset=".35" stopColor="#F5D68A"/><stop offset=".7" stopColor="#D4A437"/><stop offset="1" stopColor="#8A6A22"/>
+            </linearGradient>
+            <linearGradient id="admGoldFade" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#D4A437" stopOpacity="0"/><stop offset=".6" stopColor="#F5D68A" stopOpacity=".55"/><stop offset="1" stopColor="#FFF0BD" stopOpacity=".9"/>
+            </linearGradient>
+          </defs>
+          <path d="M60 0 C 130 10, 170 40, 205 85 C 235 125, 262 160, 300 178 L300 0 Z" fill="url(#admGoldTop)" opacity=".92"/>
+          <path d="M110 0 C 170 18, 205 52, 236 95 C 258 126, 278 146, 300 156 L300 0 Z" fill="#FFF0BD" opacity=".45"/>
+          <path d="M30 0 C 112 14, 158 46, 196 96 C 226 136, 258 170, 300 190" fill="none" stroke="url(#admGoldFade)" strokeWidth="1.6"/>
+        </svg>
+        <div className="axl-dots" aria-hidden="true"/>
+        <svg className="axl-wave-bot" viewBox="0 0 480 130" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="admGoldBot" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#D4A437"/><stop offset=".3" stopColor="#FFF0BD"/><stop offset=".6" stopColor="#F5D68A" stopOpacity=".6"/><stop offset="1" stopColor="#D4A437" stopOpacity="0"/>
+            </linearGradient>
+          </defs>
+          <path d="M0 30 C 110 18, 190 52, 270 92 C 340 124, 410 130, 480 130 L0 130 Z" fill="#E7EBF2" opacity=".9"/>
+          <path d="M0 52 C 90 40, 170 70, 250 98 C 320 122, 400 128, 480 130 L0 130 Z" fill="#18284A"/>
+          <path d="M0 70 C 80 62, 160 88, 240 110 C 300 125, 380 130, 480 130 L0 130 Z" fill="#0F1C38" opacity=".9"/>
+          <path d="M0 52 C 90 40, 170 70, 250 98 C 320 122, 400 128, 480 130" fill="none" stroke="url(#admGoldBot)" strokeWidth="3"/>
+        </svg>
+        <div className="axl-in">
+          <div className="axl-brand"><img src="/capsuleme-logo.png" alt="CapsuleMe"/></div>
+          <div className="axl-title-row">
+            <span className="axl-line" aria-hidden="true"/>
+            <div className="axl-badge">
+              <svg width="30" height="24" viewBox="0 0 30 24" aria-hidden="true">
+                <defs><linearGradient id="admCrown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#FFF0BD"/><stop offset=".5" stopColor="#F5D68A"/><stop offset="1" stopColor="#D4A437"/></linearGradient></defs>
+                <path d="M2 7 L8.5 13 L15 3 L21.5 13 L28 7 L25.5 19 H4.5 Z" fill="url(#admCrown)"/>
+                <rect x="4.5" y="20" width="21" height="2.6" rx="1.3" fill="#D4A437"/>
+                <circle cx="2" cy="6.5" r="1.8" fill="#F5D68A"/><circle cx="15" cy="2.4" r="1.9" fill="#FFF0BD"/><circle cx="28" cy="6.5" r="1.8" fill="#F5D68A"/>
+              </svg>
+              <h1>Akses <em>Admin</em></h1>
+            </div>
+            <span className="axl-line r" aria-hidden="true"/>
+          </div>
+          <p className="axl-sub">Halaman ini hanya untuk administrator CapsuleMe.</p>
+          <div className="axl-field">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="16" r="1.2" fill="currentColor"/></svg>
+            <input className="axl-inp" type={showPass ? "text" : "password"} placeholder="Password admin" aria-label="Password admin" autoComplete="current-password" value={pass} onChange={e=>setPass(e.target.value)} onKeyDown={e=>e.key==="Enter"&&tryLogin()} disabled={loading}/>
+          </div>
+          <button type="button" className="axl-show" aria-pressed={showPass} onClick={()=>setShowPass(v=>!v)}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{showPass ? <><path d="M3 3l18 18"/><path d="M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3.2 3.9"/><path d="M6.6 7.6C4 9.3 2.5 12 2.5 12s3.5 6 9.5 6a9.5 9.5 0 0 0 4-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></> : <><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></>}</svg>
+            {showPass ? "Sembunyikan password" : "Tampilkan password"}
+          </button>
+          <button className="axl-btn" onClick={tryLogin} disabled={loading}>
+            <span>{loading ? "Memeriksa…" : "Masuk"}</span>
+            {!loading && <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12h15"/><path d="m13 6 6 6-6 6"/></svg>}
+          </button>
+          {err && <div className="axl-err" role="alert">{err}</div>}
+          <div className="axl-note">
+            <span className="axl-note-ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2.5 4.5 5.5v6c0 5 3.2 8.7 7.5 10 4.3-1.3 7.5-5 7.5-10v-6z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10.2 11V9.6a1.8 1.8 0 0 1 3.6 0V11"/></svg></span>
+            <p>URL halaman ini bersifat rahasia.<br/>Jangan bagikan ke siapapun.</p>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }
