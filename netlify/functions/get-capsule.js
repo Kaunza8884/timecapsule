@@ -7,6 +7,8 @@ const json = (statusCode, body) => ({
 // Lampiran gambar ada di Supabase Storage (bucket privat), folder <id capsule>/.
 const BUCKET = "capsule-images";
 const SIGNED_URL_SECONDS = 60 * 60 * 6;
+// Link penerima resmi: /untuk/<id capsule> (uuid).
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Capsule lama atau capsule tanpa lampiran mengembalikan daftar kosong, tidak pernah galat.
 async function loadImages(base, headers, capsuleId) {
@@ -40,8 +42,10 @@ async function loadImages(base, headers, capsuleId) {
 }
 
 exports.handler = async (event) => {
-  const slug = event.queryStringParameters?.slug;
-  if (!slug) return json(400, { error: "Slug wajib diisi" });
+  const id = String(event.queryStringParameters?.slug || event.queryStringParameters?.id || "").trim();
+  if (!id) return json(400, { error: "Slug wajib diisi" });
+  // Link lama/contoh (mis. "siti-2") bukan capsule server: jawab "tidak ditemukan" tanpa bertanya ke database.
+  if (!UUID.test(id)) return json(404, { error: "Capsule tidak ditemukan" });
 
   if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return json(501, { error: "Backend belum dikonfigurasi" });
@@ -53,26 +57,28 @@ exports.handler = async (event) => {
     Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
   };
 
-  const res = await fetch(`${base}/rest/v1/capsules?slug=eq.${encodeURIComponent(slug)}&select=*`, { headers });
+  const res = await fetch(`${base}/rest/v1/capsules?id=eq.${encodeURIComponent(id)}&select=*,senders(name,company)`, { headers });
   if (!res.ok) return json(500, { error: "Gagal mengambil capsule", detail: await res.text() });
 
   const rows = await res.json();
   const row = rows[0];
   if (!row) return json(404, { error: "Capsule tidak ditemukan" });
 
+  const sender = row.senders || {};
+  const siteUrl = (process.env.SITE_URL || "").replace(/\/$/, "");
+  // Kontak penerima (email/WA) sengaja tidak dikirim: siapa pun yang memegang link tidak perlu melihatnya.
   return json(200, {
     id: row.id,
-    slug: row.slug,
-    from: row.from_name,
-    company: row.company,
-    to: row.recipient_name,
-    email: row.recipient_email,
+    slug: row.id,
+    from: row.from_name || sender.name || "Pengirim",
+    company: row.company ?? sender.company ?? "",
+    to: row.to_name,
     message: row.message,
     theme: row.theme,
     openAt: row.open_at,
     images: await loadImages(base, headers, row.id),
     avatar: row.sender_avatar || "",
-    recipientType: row.company ? "company" : "personal",
-    recipientUrl: row.recipient_url,
+    recipientType: row.recipient_type || "personal",
+    recipientUrl: siteUrl ? `${siteUrl}/untuk/${row.id}` : undefined,
   });
 };

@@ -1180,7 +1180,8 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
     setSubmitting(true);
     const contact = form.email.trim();
     // Tanggal buka disimpan lengkap dengan zona waktu, supaya server dan penerima membaca jam yang sama.
-    const c = { id:Date.now(), from:form.from||"Pengirim", company:form.company, to:form.to.trim(), email:contact, message:form.message, theme:form.theme, openAt:new Date(form.openAt).toISOString(), images:images.map(i=>i.url), recipientType:form.recipientType, avatar:avatar||"" };
+    let accountName=""; try { accountName=JSON.parse(sessionStorage.getItem("capsuleme_sender")||"{}").name||""; } catch {}
+    const c = { id:Date.now(), from:form.from.trim()||accountName||"Pengirim", company:form.company, to:form.to.trim(), email:contact, message:form.message, theme:form.theme, openAt:new Date(form.openAt).toISOString(), images:images.map(i=>i.url), recipientType:form.recipientType, avatar:avatar||"" };
     // Semua capsule dikirim ke server. Email/WA hanya kontak, bukan syarat penyimpanan.
     let serverDown = false;
     try {

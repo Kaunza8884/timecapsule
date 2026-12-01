@@ -1,3 +1,5 @@
+const crypto = require("crypto");
+
 const json = (statusCode, body) => ({
   statusCode,
   headers: { "Content-Type": "application/json" },
@@ -11,6 +13,9 @@ const BUCKET = "capsule-images";
 const MAX_IMAGES = 4;
 const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+const RECIPIENT_TYPES = ["company", "family", "friend", "partner", "personal"];
+// Kolom tambahan (migrasi 2026-12): kalau belum ada di tabel, capsule tetap disimpan tanpa kolom ini.
+const OPTIONAL_COLUMNS = ["from_name", "company", "sender_avatar"];
 
 function parseImages(list) {
   if (!Array.isArray(list)) return { images: [] };
@@ -46,7 +51,7 @@ exports.handler = async (event) => {
   const recipients = (Array.isArray(payload.recipients) ? payload.recipients : []).filter(
     (recipient) => recipient && String(recipient.name || "").trim()
   );
-  if (!capsule.from || !capsule.message || !capsule.openAt || recipients.length === 0) {
+  if (!capsule.message || !capsule.openAt || recipients.length === 0) {
     return json(400, { error: "Data capsule belum lengkap" });
   }
 
@@ -63,29 +68,22 @@ exports.handler = async (event) => {
     Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
   };
   const headers = { ...auth, "Content-Type": "application/json" };
+  const rpc = async (name, body) => {
+    const res = await fetch(`${supabaseUrl}/rest/v1/rpc/${name}`, { method: "POST", headers, body: JSON.stringify(body) });
+    if (!res.ok) return { ok: false, httpError: true, detail: await res.text() };
+    return res.json();
+  };
 
-  // Setiap pengirim punya kode akses sendiri. Pemeriksaannya memakai fungsi database
-  // yang sama dengan halaman login (status, masa berlaku, dan sisa token).
-  const checkRes = await fetch(`${supabaseUrl}/rest/v1/rpc/check_sender_code`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify({ p_code: accessCode }),
-  });
-  if (!checkRes.ok) return json(500, { error: "Gagal memeriksa kode akses", detail: await checkRes.text() });
-  const check = await checkRes.json();
+  // Kode akses diperiksa dengan fungsi database yang sama dengan halaman login
+  // (status disetujui, aktif, masa berlaku, dan sisa token).
+  const check = await rpc("check_sender_code", { p_code: accessCode });
+  if (check.httpError) return json(500, { error: "Gagal memeriksa kode akses", detail: check.detail });
   if (!check || !check.ok || !check.id) {
     return json(401, { error: (check && check.error) || "Kode akses pengirim salah" });
   }
-
-  // Token: credits = jumlah diberikan, credits_used = jumlah terpakai.
-  const senderRes = await fetch(`${supabaseUrl}/rest/v1/senders?id=eq.${encodeURIComponent(check.id)}&select=id,name,credits,credits_used`, { headers });
-  if (!senderRes.ok) return json(500, { error: "Gagal mengambil data pengirim", detail: await senderRes.text() });
-  const sender = (await senderRes.json())[0];
-  if (!sender) return json(403, { error: "Pengirim tidak ditemukan" });
-  const total = Number(sender.credits) || 0;
-  const used = Number(sender.credits_used) || 0;
-  const sisa = total - used;
-  if (sisa < recipients.length) return json(402, { error: "Token tidak cukup", credits: sisa, sisa, total, used, needed: recipients.length });
+  if ((Number(check.sisa) || 0) < recipients.length) {
+    return json(402, { error: "Token habis. Ajukan tambah token ke admin.", credits: check.sisa, sisa: check.sisa, total: check.total, used: check.used, needed: recipients.length });
+  }
 
   // Logo/foto pengirim: hanya data URL gambar kecil yang diterima.
   const avatar =
@@ -96,28 +94,27 @@ exports.handler = async (event) => {
       : "";
 
   const siteUrl = process.env.SITE_URL.replace(/\/$/, "");
-  const insertCapsules = recipients.map((recipient) => {
-    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-    const firstName = String(recipient.name).trim().split(/\s+/)[0].toLowerCase().replace(/[^a-z0-9]/g, "") || "penerima";
-    const slug = `${firstName}-${id}`;
-    return {
-      id,
-      sender_id: sender.id,
-      from_name: capsule.from,
-      company: capsule.company || "",
-      recipient_name: String(recipient.name).trim(),
-      // Kontak penerima boleh email, nomor WA, atau kosong. Kontak bukan syarat penyimpanan.
-      recipient_email: String(recipient.email || "").trim(),
-      message: capsule.message,
-      theme: capsule.theme || "birthday",
-      open_at: openAt.toISOString(),
-      slug,
-      recipient_url: `${siteUrl}/untuk/${slug}`,
-      status: "scheduled",
-      ...(avatar ? { sender_avatar: avatar } : {}),
-    };
-  });
-  const ids = insertCapsules.map((row) => row.id);
+  const recipientType = RECIPIENT_TYPES.includes(capsule.recipientType) ? capsule.recipientType : "personal";
+  const fromName = String(capsule.from || "").trim() || check.name || "Pengirim";
+  const company = String(capsule.company || "").trim();
+
+  const rows = recipients.map((recipient) => ({
+    // id (uuid) dibuat di sini supaya lampiran bisa diunggah ke foldernya sebelum capsule disimpan.
+    id: crypto.randomUUID(),
+    sender_id: check.id,
+    to_name: String(recipient.name).trim(),
+    // Kontak penerima boleh email, nomor WA, atau kosong. Kontak bukan syarat penyimpanan.
+    recipient_email: String(recipient.email || "").trim() || null,
+    recipient_type: recipientType,
+    theme: capsule.theme || "birthday",
+    message: capsule.message,
+    open_at: openAt.toISOString(),
+    is_sent: false,
+    from_name: fromName,
+    company: company || null,
+    sender_avatar: avatar || null,
+  }));
+  const ids = rows.map((row) => row.id);
 
   // ── Lampiran: unggah dulu ke Storage, supaya capsule tidak tersimpan tanpa gambarnya.
   const uploaded = [];
@@ -135,6 +132,8 @@ exports.handler = async (event) => {
       body: JSON.stringify({ prefixes: uploaded }),
     }).catch(() => {});
   };
+  const deleteCapsules = (list) =>
+    fetch(`${supabaseUrl}/rest/v1/capsules?id=in.(${list.join(",")})`, { method: "DELETE", headers }).catch(() => {});
 
   if (images.length) {
     let bucketChecked = false;
@@ -169,19 +168,18 @@ exports.handler = async (event) => {
   }
 
   // ── Simpan capsule.
-  const insert = (rows) =>
+  const insert = (list) =>
     fetch(`${supabaseUrl}/rest/v1/capsules`, {
       method: "POST",
       headers: { ...headers, Prefer: "return=representation" },
-      body: JSON.stringify(rows),
+      body: JSON.stringify(list),
     });
 
-  let capsuleRes = await insert(insertCapsules);
+  let capsuleRes = await insert(rows);
   if (!capsuleRes.ok) {
     let detail = await capsuleRes.text();
-    // Kolom sender_avatar belum ada di tabel capsules: simpan tanpa logo supaya capsule tetap terkirim.
-    if (avatar && detail.includes("sender_avatar")) {
-      capsuleRes = await insert(insertCapsules.map(({ sender_avatar, ...row }) => row));
+    if (OPTIONAL_COLUMNS.some((col) => detail.includes(col))) {
+      capsuleRes = await insert(rows.map(({ from_name, company, sender_avatar, ...row }) => row));
       if (!capsuleRes.ok) detail = await capsuleRes.text();
     }
     if (!capsuleRes.ok) {
@@ -189,35 +187,43 @@ exports.handler = async (event) => {
       return json(500, { error: "Gagal menyimpan capsule. Token tidak dipotong.", detail });
     }
   }
-  const saved = await capsuleRes.json();
 
-  // ── Token dipotong hanya setelah capsule tersimpan. Syarat credits_used pada PATCH
-  // mencegah dua permintaan bersamaan memotong dari angka yang sama.
-  const usedFilter = sender.credits_used === null || sender.credits_used === undefined ? "is.null" : `eq.${used}`;
-  const newUsed = used + recipients.length;
-  const updateCredits = await fetch(`${supabaseUrl}/rest/v1/senders?id=eq.${encodeURIComponent(sender.id)}&credits_used=${usedFilter}`, {
-    method: "PATCH",
-    headers: { ...headers, Prefer: "return=representation" },
-    body: JSON.stringify({ credits_used: newUsed, last_used_at: new Date().toISOString() }),
-  });
-  const updatedRows = updateCredits.ok ? await updateCredits.json().catch(() => []) : [];
-  if (!updateCredits.ok || !Array.isArray(updatedRows) || updatedRows.length === 0) {
-    // Token gagal dicatat: batalkan capsule dan lampirannya supaya data tetap konsisten.
-    const detail = updateCredits.ok ? "Token berubah saat diproses" : await updateCredits.text();
-    await fetch(`${supabaseUrl}/rest/v1/capsules?id=in.(${ids.map((id) => encodeURIComponent(`"${id}"`)).join(",")})`, {
-      method: "DELETE",
-      headers,
-    }).catch(() => {});
-    await removeUploaded();
-    return json(updateCredits.ok ? 409 : 500, { error: "Gagal mencatat pemakaian token. Capsule dibatalkan, silakan kirim ulang.", detail });
+  // ── Token dipotong hanya setelah capsule tersimpan, lewat fungsi database use_sender_credit
+  // (memotong 1 token dan mencatat riwayat ke sender_token_log). Satu panggilan per penerima.
+  let last = null;
+  const charged = [];
+  for (const row of rows) {
+    const contact = row.recipient_email || "";
+    const result = await rpc("use_sender_credit", {
+      p_code: accessCode,
+      p_recipient_name: row.to_name,
+      p_recipient_email: contact.includes("@") ? contact : null,
+      p_recipient_wa: contact && !contact.includes("@") ? contact : null,
+      p_capsule_id: row.id,
+      p_theme: row.theme,
+      p_open_at: row.open_at,
+    });
+    if (!result || !result.ok) {
+      // Penerima yang belum terpotong tokennya dibatalkan, supaya tidak ada capsule gratis.
+      const notCharged = ids.filter((id) => !charged.includes(id));
+      await deleteCapsules(notCharged);
+      if (!charged.length) await removeUploaded();
+      return json(result && result.httpError ? 500 : 402, {
+        error: (result && result.error) || "Gagal mencatat pemakaian token. Capsule dibatalkan, silakan kirim ulang.",
+        detail: result && result.detail,
+        saved: charged.length,
+      });
+    }
+    charged.push(row.id);
+    last = result;
   }
 
   return json(200, {
     ok: true,
-    credits: total - newUsed,
-    sisa: total - newUsed,
-    total,
-    used: newUsed,
-    capsules: saved.map((row) => ({ id: row.id, slug: row.slug, recipient_url: row.recipient_url, images: images.length })),
+    credits: last.sisa,
+    sisa: last.sisa,
+    total: last.total,
+    used: last.used,
+    capsules: rows.map((row) => ({ id: row.id, slug: row.id, recipient_url: `${siteUrl}/untuk/${row.id}`, images: images.length })),
   });
 };
