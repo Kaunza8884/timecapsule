@@ -340,6 +340,8 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .wa-bubble{background:#fff;border-radius:0 9px 9px 9px;padding:8px 11px;max-width:88%;box-shadow:0 1px 3px rgba(0,0,0,.1);margin-bottom:5px;}
 .wa-txt{font-size:11px;line-height:1.6;color:#111;white-space:pre-wrap;}
 .wa-time{font-size:9px;color:#9A9089;text-align:right;margin-top:2px;}
+.wa-send{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin-top:10px;padding:10px 14px;border-radius:10px;background:#128C7E;color:#fff;font-family:'Outfit',sans-serif;font-size:14px;font-weight:700;text-decoration:none;box-shadow:0 4px 12px rgba(18,140,126,.3);transition:filter .18s,transform .18s;}
+.wa-send:hover{filter:brightness(1.08);transform:translateY(-1px);}
 .wa-hint{background:rgba(0,0,0,.07);border-radius:7px;padding:7px 10px;margin-top:8px;font-size:10px;color:#555;text-align:center;line-height:1.6;}
 .link-row{display:flex;align-items:center;gap:6px;background:#F7F4EF;border-radius:7px;padding:8px 11px;border:1px solid rgba(0,0,0,.08);margin-bottom:10px;}
 .link-url{flex:1;font-size:11px;color:#6B6560;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -951,10 +953,25 @@ function ReportModal({ onClose }) {
 }
 
 /* ═══════════════════ NOTIF MODAL ═══════════════════ */
+// Kirim via WhatsApp (link api.whatsapp.com): WhatsApp pengirim terbuka dengan pesan siap kirim.
+// Nomor diambil dari kolom kontak penerima; kalau bukan nomor, pengirim memilih kontak sendiri di WhatsApp.
+function waNumber(contact){
+  const raw=String(contact||"").trim();
+  if(!raw || raw.includes("@")) return "";
+  let d=raw.replace(/\D/g,"");
+  if(d.startsWith("0")) d="62"+d.slice(1);
+  else if(d.startsWith("8")) d="62"+d;
+  return d.length>=10 && d.length<=15 ? d : "";
+}
+const waMessage = c => `Halo *${c.to}*! 👋\n\n*${c.from}* ${c.company?`dari *${c.company}* `:""}mengirimkan *CapsuleMe* spesial untukmu! 📦\n\nTerbuka pada:\n📅 *${fmtLong(c.openAt)}*\n\n🔗 ${recipientLink(c)}\n\n_Pesan resmi via CapsuleMe._`;
+// api.whatsapp.com/send dipakai langsung (bukan wa.me) karena pengalihan wa.me merusak emoji di pesan.
+const waLink = c => { const n=waNumber(c.email); return `https://api.whatsapp.com/send?${n?`phone=${n}&`:""}text=${encodeURIComponent(waMessage(c))}`; };
+
 function NotifModal({ capsule, onClose }) {
   const [tab,setTab]=useState("email");
   const theme = themeOf(capsule);
-  const waText = `Halo *${capsule.to}*! 👋\n\n*${capsule.from}* ${capsule.company?`dari *${capsule.company}* `:""}mengirimkan *CapsuleMe* spesial untukmu! 📦\n\nTerbuka pada:\n📅 *${fmtLong(capsule.openAt)}*\n\n🔗 ${recipientLink(capsule)}\n\n_Pesan resmi via CapsuleMe._`;
+  const waText = waMessage(capsule);
+  const waNo = waNumber(capsule.email);
 
   return (
     <div className="overlay" onClick={onClose}>
@@ -989,10 +1006,14 @@ function NotifModal({ capsule, onClose }) {
           )}
           {tab==="wa" && (
             <div className="wa-shell">
-              <div className="wa-top"><div className="wa-av">CM</div><div><div className="wa-nm">CapsuleMe Official</div><div className="wa-st">Business Account</div></div><span className="wa-vf">✓ Resmi</span></div>
+              <div className="wa-top"><div className="wa-av">{initials(capsule.from||"CM")}</div><div><div className="wa-nm">{capsule.from}</div><div className="wa-st">Dikirim dari WhatsApp kamu</div></div></div>
               <div className="wa-body">
                 <div className="wa-bubble"><div className="wa-txt">{waText}</div><div className="wa-time">09:00 ✓✓</div></div>
-                <div className="wa-hint">⚠️ Centang hijau resmi memerlukan <strong>WhatsApp Business API</strong> (Fonnte/Wablas).</div>
+                <a className="wa-send" href={waLink(capsule)} target="_blank" rel="noopener noreferrer">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.7 14.9L2 22l5.2-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3.1.8.8-3-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.7a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>
+                  Kirim via WhatsApp
+                </a>
+                <div className="wa-hint">{waNo ? <>Akan terbuka chat ke <strong>+{waNo}</strong>. Periksa pesannya, lalu tekan kirim di WhatsApp.</> : <>Nomor WA penerima belum diisi. WhatsApp akan meminta kamu <strong>memilih kontak</strong> sendiri.</>}{capsule.localOnly && <><br/><strong>Perhatian:</strong> capsule ini hanya tersimpan di perangkat ini, jadi link-nya belum bisa dibuka penerima.</>}</div>
               </div>
             </div>
           )}
@@ -1016,6 +1037,7 @@ function LinkModal({ capsule, onClose, onPreview, onNotif }) {
           <div className="link-row"><span className="link-url">🔗 {link}</span><button className={`copy-btn ${copied?"ok":""}`} onClick={copy}>{copied?"✓ Tersalin":"Salin"}</button></div>
           <div style={{display:"flex",flexDirection:"column",gap:7}}>
             <button className="btn-main" onClick={onPreview}>👁️ Preview Tampilan Penerima</button>
+            <a className="wa-send" href={waLink(capsule)} target="_blank" rel="noopener noreferrer">💬 Kirim via WhatsApp</a>
             <button className="btn-main" style={{background:"#0F4C75"}} onClick={onNotif}>📬 Preview Notifikasi Email & WA</button>
           </div>
           {capsule.localOnly && <p style={{marginTop:10,fontSize:11,color:"#B45309",background:"#FFFBEB",border:"1px solid #FDE68A",borderRadius:8,padding:"8px 10px",textAlign:"center"}}>Capsule ini hanya tersimpan di perangkat ini karena server tidak tersedia saat dibuat. Link belum bisa dibuka dari perangkat lain.</p>}
