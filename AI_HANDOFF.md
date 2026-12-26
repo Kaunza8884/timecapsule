@@ -5,10 +5,60 @@ Entri terbaru di atas.
 
 ---
 
+## LANJUTKAN DARI SINI (per 2026-12-26)
+Semua pekerjaan entri 2026-12-26 BELUM di-commit dan BELUM di-deploy. Menunggu persetujuan owner.
+1. Owner mengganti `ADMIN_PASSWORD` di Netlify (sandi lama lupa) dan login ke Supabase.
+2. Commit + push (tanpa `src/App.js`, `AUDIT-CAPSULEME.md`, `review-telegram-2026-12-16/`), tunggu deploy.
+3. Jalankan `database/2026-12-26-tutup-akses-publik.sql` Bagian 1, uji login pengirim online, lalu Bagian 2.
+4. Verifikasi anon tidak bisa lagi membaca `senders`; uji panel owner, kirim capsule, dan unggah foto di Supabase asli.
+5. Ganti 5 kode akses pengirim. Pasang `ANTHROPIC_API_KEY` (bisa menyusul).
+Berikutnya: tab Capsule owner tanpa isi pesan, sambungkan Laporkan Konten.
+
+---
+
+## 2026-12-26 — Panel owner, penutupan akses publik database, pilihan amplop
+
+**Status review Codex:** PENDING CODEX REVIEW (hak akses, token, API, database)
+**Status deployment:** NOT DEPLOYED
+
+### Masalah
+- Tabel `senders` terbaca publik: HEAD `count=exact` dengan anon key mengembalikan 5 baris (kode akses, email, WA terbuka). `access_codes` juga terbaca (1 baris).
+- Form pengajuan insert langsung dari browser (policy `WITH CHECK (true)`), sehingga pengunjung diduga bisa mengisi sendiri `status`/`credits`/`access_code`.
+- Persetujuan pengirim dan tambah token hanya bisa lewat SQL Editor.
+
+### Solusi
+- `netlify/lib/shared.js`: klien Supabase server + sesi owner (HMAC-SHA256, 8 jam, kunci dari `ADMIN_PASSWORD`; ganti sandi = semua sesi batal).
+- `admin-login`: mengembalikan token sesi. `admin-senders` (baru): `list | approve | reject | add_tokens | set_active`, sesi diperiksa tiap permintaan, token 1–1000, memakai RPC `approve_sender` / `add_sender_credits`.
+- `sender-login` dan `request-access` (baru): menggantikan akses langsung browser ke Supabase. `src/supabaseClient.js` tidak lagi dipakai.
+- `src/App.js.jsx`: tab Pengirim di panel owner; pemilih 8 gaya amplop dengan saran dari tema + tipe penerima.
+- `create-capsule`/`get-capsule`: kolom opsional `envelope` (whitelist, bawaan `klasik`); kolom opsional yang belum ada dilepas satu per satu.
+- Isi pesan ditahan server: `get-capsule` mengembalikan `locked`, `now`, `teaser`, `peek` (jumlah kata/foto), tanpa `message` dan URL foto sebelum `open_at`. Klien memakai jam server dan meminta ulang tiap 3 detik saat hitung mundur habis.
+- Halaman tunggu: amplop tersegel, hitung hari, kemajuan, petunjuk pengirim (kolom opsional `teaser`, maks. 140 huruf), pengingat kalender (Google/ICS).
+- `generate-message` (baru): bantuan tulis AI lewat server (`@anthropic-ai/sdk`, `claude-opus-5-6`), butuh `ANTHROPIC_API_KEY`; hanya untuk kode akses aktif; batas 20/hari per pengirim di memori (best effort, bukan batas biaya).
+- Galat unggah foto dan AI memakai sebab + kode; kotak sukses mengajak pengirim membagikan link sendiri.
+- SQL: `database/2026-12-26-tutup-akses-publik.sql` (kolom `envelope`, `teaser`). Bagian 2 dijalankan SETELAH deploy. Rollback ada di berkas.
+
+### Tes
+- 52/52 uji fungsi (Supabase tiruan): isi pesan tidak bocor saat terkunci, sesi palsu/kedaluwarsa, batas token, persetujuan ganda, injeksi filter id, pengajuan yang mencoba menyetujui diri, amplop.
+- UI di build lokal + fungsi asli + Supabase tiruan. Build dan ESLint bersih.
+- Belum: Supabase asli, termasuk isi fungsi `approve_sender` (belum dibaca; hanya tanda tangannya yang diketahui).
+
+### Risiko
+1. Tidak ada pembatas jumlah percobaan login, hanya jeda 600 ms.
+2. Persetujuan ganda yang benar-benar bersamaan bergantung pada `approve_sender`.
+3. Kode akses pengirim yang ada mungkin sudah pernah terbaca orang luar; pertimbangkan mengganti kode.
+4. Tab Dashboard/Capsule/Moderasi masih data contoh (sekarang diberi keterangan).
+5. Login pengirim tidak lagi berjalan di `npm start` (butuh fungsi server).
+
+### Pertanyaan untuk Codex
+1. Apakah skema sesi owner di `shared.js` aman? 2. Apakah SQL Bagian 2 menutup semua jalur anon tanpa memutus service_role? 3. Perlukah pembatas percobaan login tersimpan di database?
+
+---
+
 ## 2026-12-01 — Penyesuaian server ke skema database asli (Bagian A + B)
 
 **Status review Codex:** PENDING CODEX REVIEW
-**Status deployment:** NOT DEPLOYED (menunggu persetujuan owner)
+**Status deployment:** PRODUCTION (commit 7b53466)
 **Aplikasi & modul:** CapsuleMe — Netlify Functions (`create-capsule`, `get-capsule`, `send-due-emails`), sedikit `src/App.js.jsx`.
 
 ### Tujuan

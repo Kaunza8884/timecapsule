@@ -11,7 +11,7 @@ const SIGNED_URL_SECONDS = 60 * 60 * 6;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Capsule lama atau capsule tanpa lampiran mengembalikan daftar kosong, tidak pernah galat.
-async function loadImages(base, headers, capsuleId) {
+async function listImages(base, headers, capsuleId) {
   try {
     const listRes = await fetch(`${base}/storage/v1/object/list/${BUCKET}`, {
       method: "POST",
@@ -20,10 +20,17 @@ async function loadImages(base, headers, capsuleId) {
     });
     if (!listRes.ok) return [];
     const files = await listRes.json();
-    const paths = (Array.isArray(files) ? files : [])
+    return (Array.isArray(files) ? files : [])
       .filter((file) => file && file.name && /\.(jpg|png|webp)$/.test(file.name))
       .map((file) => `${capsuleId}/${file.name}`);
-    if (!paths.length) return [];
+  } catch {
+    return [];
+  }
+}
+
+async function signImages(base, headers, paths) {
+  if (!paths.length) return [];
+  try {
 
     const signRes = await fetch(`${base}/storage/v1/object/sign/${BUCKET}`, {
       method: "POST",
@@ -65,6 +72,10 @@ exports.handler = async (event) => {
   if (!row) return json(404, { error: "Capsule tidak ditemukan" });
 
   const sender = row.senders || {};
+  // Sebelum waktunya, isi pesan dan foto tidak keluar dari server sama sekali.
+  const now = Date.now();
+  const locked = new Date(row.open_at).getTime() > now;
+  const imagePaths = await listImages(base, headers, row.id);
   const siteUrl = (process.env.SITE_URL || "").replace(/\/$/, "");
   // Kontak penerima (email/WA) sengaja tidak dikirim: siapa pun yang memegang link tidak perlu melihatnya.
   return json(200, {
@@ -73,11 +84,18 @@ exports.handler = async (event) => {
     from: row.from_name || sender.name || "Pengirim",
     company: row.company ?? sender.company ?? "",
     to: row.to_name,
-    message: row.message,
+    locked,
+    now,
+    message: locked ? undefined : row.message,
+    teaser: row.teaser || "",
+    // Petunjuk yang aman dibocorkan saat masih terkunci.
+    peek: { photos: imagePaths.length, words: String(row.message || "").trim().split(/\s+/).filter(Boolean).length },
+    createdAt: row.created_at,
     theme: row.theme,
     openAt: row.open_at,
-    images: await loadImages(base, headers, row.id),
+    images: locked ? [] : await signImages(base, headers, imagePaths),
     avatar: row.sender_avatar || "",
+    envelope: row.envelope || "klasik",
     recipientType: row.recipient_type || "personal",
     recipientUrl: siteUrl ? `${siteUrl}/untuk/${row.id}` : undefined,
   });

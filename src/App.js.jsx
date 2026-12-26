@@ -1,5 +1,4 @@
-import { useState, useEffect, useRef } from "react";
-import { supabase } from "./supabaseClient";
+import { useState, useEffect, useRef, useCallback } from "react";
 
 const DEFAULT_CREDITS = 100;
 
@@ -110,6 +109,15 @@ const DEMO_CAPSULES = [
 ];
 
 /* HELPERS */
+// Panggil fungsi server. Tidak pernah melempar galat: { status, data } dengan status 0 kalau tidak terhubung.
+async function callServer(name, body, token){
+  try {
+    const res = await fetch(`/.netlify/functions/${name}`, { method:"POST", headers:{ "Content-Type":"application/json", ...(token?{ Authorization:`Bearer ${token}` }:{}) }, body:JSON.stringify(body) });
+    const isJson = (res.headers.get("content-type")||"").includes("application/json");
+    return { status:isJson?res.status:404, data:isJson ? await res.json().catch(()=>({})) : {} };
+  } catch { return { status:0, data:{} }; }
+}
+const serverError = ({ status, data }) => data.error || (status===404 ? "Server tidak tersedia. Fitur ini hanya berjalan di situs online." : "Gagal terhubung ke server. Periksa koneksi internet.");
 const fmtDate  = iso => new Date(iso).toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"});
 const fmtLong  = iso => new Date(iso).toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+" · "+new Date(iso).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"});
 const initials = n   => n.split(" ").slice(0,2).map(w=>w[0]).join("").toUpperCase();
@@ -267,6 +275,8 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .ai-btn:disabled{opacity:.5;cursor:not-allowed;}
 .ai-spin{display:inline-block;width:12px;height:12px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;}
 .ai-result{background:rgba(255,255,255,.1);border-radius:8px;padding:10px 12px;margin-top:8px;font-size:12px;color:#EDE9FE;line-height:1.65;white-space:pre-wrap;}
+.ai-err{margin-top:10px;font-size:13px;line-height:1.5;color:#FECACA;text-align:center;}
+.ai-err small{display:block;margin-top:4px;font-size:12px;opacity:.8;}
 .ai-use{margin-top:6px;width:100%;padding:7px;background:rgba(255,255,255,.13);color:#DDD6FE;border:1px solid rgba(167,139,250,.35);border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;}
 
 /* UPLOAD */
@@ -762,6 +772,7 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .rv-panel{position:relative;z-index:2;margin:-48px 32px 0;padding:28px;background:#FFFDF8;border:1px solid rgba(173,126,40,.18);border-radius:22px;box-shadow:0 18px 44px rgba(39,28,12,.14),0 2px 8px rgba(39,28,12,.05);display:flex;flex-direction:column;gap:16px;animation:rvIn .3s .1s ease-out both;}
 .rv-open{width:100%;min-height:68px;padding:12px 20px;border-radius:15px;background:linear-gradient(180deg,#0B5A36,#063D25);border:1px solid #D7A33C;color:#FFF9EF;font-family:'Outfit',sans-serif;font-size:20px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 10px 24px rgba(6,61,37,.28);transition:transform .18s,box-shadow .18s,filter .18s;}
 .rv-open:hover{transform:translateY(-1px);filter:brightness(1.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 14px 30px rgba(6,61,37,.34);}
+.rv-open:disabled{opacity:.7;cursor:wait;transform:none;}
 .rv-open:active{transform:translateY(0);}
 .rv-safe{display:flex;align-items:center;gap:10px;padding:12px 16px;border-radius:12px;background:#EEF9F3;border:1px solid #CDEBDB;color:#17694A;font-size:14px;line-height:1.5;}
 .rv-safe svg{flex-shrink:0;color:#1FA86A;}
@@ -791,25 +802,25 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .lt-card{position:relative;display:block;width:100%;aspect-ratio:8/5;transform-style:preserve-3d;transition:transform .25s ease;}
 .lt-btn:hover .lt-card{transform:rotateX(4deg) rotateY(-5deg);}
 .lt-face{position:absolute;inset:0;display:block;border-radius:14px;-webkit-backface-visibility:hidden;backface-visibility:hidden;}
-.lt-front{overflow:hidden;padding:9px;background:repeating-linear-gradient(135deg,#C9922F 0 14px,#FFF9EF 14px 24px,#18284A 24px 38px,#FFF9EF 38px 48px);box-shadow:0 24px 54px rgba(39,28,12,.24),0 3px 10px rgba(39,28,12,.12);}
-.lt-paper-in{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:100%;padding:26px 28px;border-radius:7px;text-align:left;background:linear-gradient(160deg,#FFFDF8,#F8EFDC);}
-.lt-brand{position:absolute;left:28px;top:24px;font-family:'Playfair Display','Cormorant Garamond',serif;font-size:17px;color:#18284A;}
-.lt-brand em{font-style:normal;color:#A87922;}
+.lt-front{overflow:hidden;padding:9px;background:var(--e-edge);box-shadow:0 24px 54px rgba(39,28,12,.24),0 3px 10px rgba(39,28,12,.12);}
+.lt-paper-in{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:100%;padding:26px 28px;border-radius:7px;text-align:left;background:var(--e-paper);}
+.lt-brand{position:absolute;left:28px;top:24px;font-family:'Playfair Display','Cormorant Garamond',serif;font-size:17px;color:var(--e-ink);}
+.lt-brand em{font-style:normal;color:var(--e-by);}
 .lt-stamp{position:absolute;right:22px;top:20px;width:92px;height:106px;padding:6px;background:#fff;border:2px dotted #CDBB95;box-shadow:0 3px 8px rgba(39,28,12,.14);transform:rotate(3deg);}
 .lt-stamp img{width:100%;height:100%;object-fit:cover;display:block;}
-.lt-to{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:calc(100% - 100px);font-family:'Playfair Display','Cormorant Garamond',serif;font-size:40px;line-height:1.12;color:#17130E;overflow-wrap:anywhere;}
-.lt-line{display:block;margin-top:8px;font-size:16px;color:#6B6257;}
-.lt-by{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;font-size:21px;font-weight:600;line-height:1.25;color:#18284A;overflow-wrap:anywhere;}
+.lt-to{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:calc(100% - 100px);padding-bottom:.14em;font-family:'Playfair Display','Cormorant Garamond',serif;font-size:40px;line-height:1.14;color:var(--e-ink);overflow-wrap:anywhere;}
+.lt-line{display:block;margin-top:3px;font-size:16px;color:var(--e-sub);}
+.lt-by{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;padding-bottom:.08em;font-size:21px;font-weight:600;line-height:1.25;color:var(--e-by);overflow-wrap:anywhere;}
 .lt-back{transform:rotateY(180deg);}
 .lt-back>span{position:absolute;display:block;}
-.lt-inside{inset:0;z-index:0;border-radius:14px;background:linear-gradient(180deg,#C9AE78,#E3CD9E);box-shadow:0 24px 54px rgba(39,28,12,.24);}
+.lt-inside{inset:0;z-index:0;border-radius:14px;background:var(--e-in);box-shadow:0 24px 54px rgba(39,28,12,.24);}
 .lt-letter{left:6%;right:6%;top:7%;height:86%;z-index:2;padding:7% 8%;border-radius:6px;text-align:left;background:#FFFDF8;box-shadow:0 4px 14px rgba(39,28,12,.18);}
 .lt-letter b{display:block;font-family:'Playfair Display','Cormorant Garamond',serif;font-size:24px;font-weight:500;color:#17130E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .lt-letter i{display:block;height:2px;margin-top:14px;border-radius:2px;background:#E9DDC4;}
 .lt-letter i:last-child{width:55%;}
-.lt-pocket{inset:0;z-index:3;border-radius:14px;background:linear-gradient(180deg,#F6E9CD,#ECD9B0);clip-path:polygon(0 0,50% 58%,100% 0,100% 100%,0 100%);}
-.lt-fold{inset:0;z-index:3;border-radius:14px;background:linear-gradient(180deg,#FBF2DE,#F1E1BD);clip-path:polygon(0 100%,50% 48%,100% 100%);}
-.lt-flap{left:0;right:0;top:0;height:62%;z-index:4;transform-origin:top;background:linear-gradient(180deg,#F4E4C2,#E6CE9C);clip-path:polygon(0 0,100% 0,50% 100%);}
+.lt-pocket{inset:0;z-index:3;border-radius:14px;background:linear-gradient(180deg,var(--e-b1),var(--e-b2));clip-path:polygon(0 0,50% 58%,100% 0,100% 100%,0 100%);}
+.lt-fold{inset:0;z-index:3;border-radius:14px;background:linear-gradient(180deg,var(--e-f1),var(--e-b1));clip-path:polygon(0 100%,50% 48%,100% 100%);}
+.lt-flap{left:0;right:0;top:0;height:62%;z-index:4;transform-origin:top;background:linear-gradient(180deg,var(--e-f1),var(--e-f2));clip-path:polygon(0 0,100% 0,50% 100%);}
 .lt-seal{left:50%;top:58%;z-index:5;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 35% 30%,#F1C761,#A87922);border:3px solid #C9922F;box-shadow:0 5px 14px rgba(80,52,8,.4);color:#17130E;font-size:22px;font-weight:700;line-height:66px;text-align:center;}
 .lt-seal img{width:100%;height:100%;object-fit:cover;display:block;background:#fff;}
 .lt-hint{margin-top:26px;font-size:15px;color:#6B6257;text-align:center;}
@@ -822,6 +833,55 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .lt-scene.is-open .lt-letter{animation:ltRise .95s 1.95s cubic-bezier(.2,.7,.2,1) forwards;}
 .rv-root.is-opening .rv-sender,.rv-root.is-opening .rv-panel{opacity:0;pointer-events:none;transition:opacity .35s;animation:none;}
 .rv-root.is-opening{overflow-x:hidden;}
+.ev-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;}
+.ev-opt{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 8px 10px;border:2px solid rgba(0,0,0,.08);border-radius:12px;background:#fff;color:#17130E;font-family:'Outfit',sans-serif;text-align:center;cursor:pointer;transition:border-color .18s,background .18s;}
+.ev-opt:hover{border-color:#D7A33C;}
+.ev-opt.on{border-color:#C9922F;background:#FBF3E0;}
+.ev-opt:focus-visible{outline:3px solid #D7A33C;outline-offset:2px;}
+.ev-mini{position:relative;width:min(100%,104px);aspect-ratio:8/5;padding:4px;margin-bottom:6px;border-radius:6px;background:var(--e-edge);box-shadow:0 3px 8px rgba(39,28,12,.18);}
+.ev-mini span{display:block;width:100%;height:100%;border-radius:3px;background:var(--e-paper);}
+.ev-mini::before{content:"";position:absolute;left:12px;bottom:12px;width:44%;height:4px;border-radius:2px;background:var(--e-ink);box-shadow:0 -8px 0 -1px var(--e-by);}
+.ev-l{font-size:14px;font-weight:600;}
+.ev-m{font-size:12px;line-height:1.3;color:#6B6257;}
+.ev-s{margin-top:4px;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;background:#E3F6EC;color:#14704A;}
+.ev-prev{margin-top:14px;padding:0 18px;border-radius:14px;overflow:hidden;background:#F7F1E4;}
+.ev-prev .lt-scene{padding:46px 0 34px;}
+.ev-prev .lt-float{width:min(100%,420px);}
+.ev-prev .lt-to{font-size:29px;}
+.ev-prev .lt-by{font-size:18px;}
+.ev-prev .lt-stamp{width:70px;height:82px;}
+.ev-prev .lt-hint{margin-top:22px;}
+.suc-box.sent{max-width:400px;}
+.sent-p{font-size:15px;line-height:1.55;color:#4B443B;overflow-wrap:anywhere;}
+.sent-c,.sent-x{width:100%;min-height:46px;margin-top:10px;border-radius:10px;font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;cursor:pointer;}
+.sent-c{background:#fff;border:1px solid #CDBB95;color:#17130E;}
+.sent-x{background:none;border:none;color:#6B6257;text-decoration:underline;text-underline-offset:3px;}
+.sent-n{margin-top:12px;font-size:13px;line-height:1.5;color:#6B6257;}
+.send-err{margin-top:12px;padding:14px 16px;border-radius:12px;background:#FEF2F2;border:1px solid #F3C4C0;color:#7F1D1D;font-size:14px;line-height:1.5;}
+.send-err p{margin:4px 0 0;}
+.send-err small{display:block;margin-top:10px;font-size:12px;color:#8A4B46;}
+.send-err-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+.send-err-b button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #C7392F;background:#fff;color:#9B1C1C;font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;cursor:pointer;}
+.fg-note{margin-top:6px;font-size:12px;line-height:1.5;color:#6B6257;}
+.lt-lock{position:absolute;right:22px;bottom:20px;display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#F1C761,#A87922);color:#17130E;box-shadow:0 4px 12px rgba(80,52,8,.35);}
+.lt-knock{animation:ltKnock .55s ease-in-out;}
+.wr-big{text-align:center;font-family:'Playfair Display','Cormorant Garamond',serif;font-size:34px;line-height:1.1;color:#17130E;}
+.wr-big b{font-size:64px;font-weight:500;color:#A87922;}
+.wr-line{margin-top:-6px;text-align:center;font-size:16px;line-height:1.5;color:#6B6257;}
+.wr-bar{height:10px;border-radius:5px;background:#EFE4CC;overflow:hidden;}
+.wr-bar span{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#C9922F,#F1C761);}
+.wr-ends{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:13px;color:#6B6257;}
+.wr-ends span:last-child{text-align:right;}
+.wr-tease{margin:0;padding:16px 18px;border-radius:14px;background:#FBF3E0;border:1px solid rgba(173,126,40,.25);text-align:center;}
+.wr-tease figcaption{font-size:13px;color:#7A5A1C;}
+.wr-tease blockquote{margin:6px 0 0;font-family:'Cormorant Garamond',serif;font-size:23px;font-style:italic;line-height:1.35;color:#17130E;overflow-wrap:anywhere;}
+.wr-peek{text-align:center;font-size:15px;color:#6B6257;}
+.wr-peek strong{color:#17130E;}
+.wr-remind{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;font-size:15px;color:#17130E;}
+.wr-remind>span{flex-basis:100%;text-align:center;}
+.wr-b{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:#17130E;color:#F1C761;font-size:14px;font-weight:600;text-decoration:none;}
+.wr-b:hover{background:#2A2115;}
+@keyframes ltKnock{0%,100%{transform:rotate(0);}20%{transform:rotate(-3deg);}45%{transform:rotate(2.6deg);}70%{transform:rotate(-1.6deg);}}
 @keyframes ltFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
 @keyframes ltTurn{from{transform:translateY(0) rotateY(0);}to{transform:translateY(24%) rotateY(180deg);}}
 @keyframes ltSeal{to{opacity:0;transform:scale(1.35);}}
@@ -831,11 +891,18 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 @media(max-width:768px){
 .rv-page{padding:96px 16px 48px;gap:14px;}
 .lt-scene{padding:16px 0 50px;}
+.ev-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+.lt-lock{right:13px;bottom:12px;width:38px;height:38px;}
+.wr-big{font-size:28px;}
+.wr-big b{font-size:54px;}
+.ev-prev{padding:0 12px;}
+.ev-prev .lt-to{font-size:23px;}
+.ev-prev .lt-stamp{width:54px;height:64px;}
 .lt-paper-in{padding:16px 18px;}
 .lt-brand{left:18px;top:15px;font-size:15px;}
 .lt-stamp{right:13px;top:12px;width:62px;height:72px;padding:4px;}
 .lt-to{font-size:27px;max-width:calc(100% - 66px);}
-.lt-line{font-size:14px;margin-top:5px;}
+.lt-line{font-size:14px;margin-top:1px;}
 .lt-by{font-size:17px;}
 .lt-letter b{font-size:18px;}
 .lt-letter i{margin-top:10px;}
@@ -861,7 +928,7 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .rv-cd-l{font-size:10px;letter-spacing:1px;}
 .rv-msg{font-size:19px;}
 }
-@media(prefers-reduced-motion:reduce){.rv-sender,.rv-hero,.rv-panel,.lt-scene,.lt-float{animation:none;}.lt-btn:hover .lt-card{transform:none;}.lt-scene.is-open .lt-card,.lt-scene.is-open .lt-btn:hover .lt-card,.lt-scene.is-open .lt-seal,.lt-scene.is-open .lt-flap,.lt-scene.is-open .lt-letter{animation:none;}.rv-open,.rv-open:hover{transition:none;transform:none;}}
+@media(prefers-reduced-motion:reduce){.rv-sender,.rv-hero,.rv-panel,.lt-scene,.lt-float{animation:none;}.lt-btn:hover .lt-card{transform:none;}.lt-knock{animation:none;}.lt-scene.is-open .lt-card,.lt-scene.is-open .lt-btn:hover .lt-card,.lt-scene.is-open .lt-seal,.lt-scene.is-open .lt-flap,.lt-scene.is-open .lt-letter{animation:none;}.rv-open,.rv-open:hover{transition:none;transform:none;}}
 .adm-hdr{background:#111827;border-bottom:1px solid #374151;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:99;}
 .adm-logo{display:flex;align-items:center;gap:8px;color:#D1D5DB;font-size:13px;font-weight:600;}
 .adm-logo img{width:34px;height:34px;object-fit:cover;border-radius:6px;}
@@ -876,6 +943,38 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .mod-sub2{font-size:10px;color:#6B7280;}
 .btn-ok{padding:5px 12px;border-radius:6px;border:none;background:#064e3b;color:#6EE7B7;font-size:10px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;}
 .btn-del{padding:5px 12px;border-radius:6px;border:none;background:#450a0a;color:#FCA5A5;font-size:10px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;}
+.own-root{min-height:100vh;background:#0B1120;}
+.own-root .adm-logout{min-height:36px;font-size:13px;color:#D1D5DB;}
+@media(max-width:700px){.own-root .adm-hdr{height:auto;flex-wrap:wrap;gap:6px 10px;padding:8px 14px 0;}.own-root .nav{order:3;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;scrollbar-width:none;}.own-root .nb{min-height:40px;font-size:13px;}}
+.own{padding-top:24px;color:#D1D5DB;}
+.own-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+.own-sub,.own-d{font-size:13px;color:#9CA3AF;line-height:1.55;overflow-wrap:anywhere;}
+.own-h{margin:26px 0 10px;font-size:15px;font-weight:600;color:#F9FAFB;}
+.own-empty,.own-demo{padding:14px 16px;border-radius:10px;border:1px dashed #4B5563;font-size:13px;color:#9CA3AF;}
+.own-demo{max-width:828px;margin:16px auto 0;color:#FCD34D;border-color:#92701F;}
+.own-card{margin-bottom:12px;padding:16px;border-radius:14px;background:#1F2937;border:1px solid #374151;}
+.own-card.new{border-color:#C9A84C;}
+.own-row{display:flex;justify-content:space-between;align-items:center;gap:10px;}
+.own-n{font-size:17px;font-weight:600;color:#F9FAFB;overflow-wrap:anywhere;}
+.own-tag{flex-shrink:0;padding:3px 10px;border-radius:20px;font-size:12px;background:#374151;color:#D1D5DB;}
+.own-tag.on{background:#064E3B;color:#6EE7B7;}
+.own-q{margin:8px 0;padding:8px 12px;border-radius:8px;background:#111827;font-size:13px;line-height:1.5;overflow-wrap:anywhere;}
+.own-tok{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;font-size:14px;}
+.own-tok b{color:#F1C761;}
+.own-act{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;}
+.own-amt{display:flex;align-items:center;gap:8px;font-size:13px;margin:0;text-transform:none;letter-spacing:0;color:#D1D5DB;}
+.own-amt input,.own-search{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid #4B5563;background:#111827;color:#F9FAFB;font-family:'Outfit',sans-serif;font-size:16px;}
+.own-amt input{width:86px;}
+.own-search{width:100%;margin-bottom:12px;}
+.own-b{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #4B5563;background:#374151;color:#F9FAFB;font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;}
+.own-b:hover{filter:brightness(1.12);}
+.own-b:disabled{opacity:.5;cursor:not-allowed;}
+.own-b.gold{background:#D7A33C;border-color:#D7A33C;color:#17130E;}
+.own-b.wa{background:#128C7E;border-color:#128C7E;}
+.own-b.red{background:transparent;border-color:#7F1D1D;color:#FCA5A5;}
+.own-msg{margin-top:14px;padding:12px 14px;border-radius:10px;font-size:14px;line-height:1.5;}
+.own-msg.good{background:#064E3B;color:#D1FAE5;}
+.own-msg.bad{background:#450A0A;color:#FECACA;}
 .policy2{background:#1F2937;border:1px solid #374151;border-radius:9px;padding:14px 16px;font-size:11px;color:#9CA3AF;line-height:1.75;margin-top:16px;}
 .policy2 strong{color:#D1D5DB;}
 .nb-adm{color:rgba(156,163,175,.7);}
@@ -911,28 +1010,24 @@ function Particles({ emoji }) {
 }
 
 /* ═══════════════════ AI BOX ═══════════════════ */
-function AIBox({ theme, recipientType, onUse }) {
-  const [name,setName]=useState(""); const [sender,setSender]=useState(""); const [tone,setTone]=useState("hangat");
-  const [loading,setLoading]=useState(false); const [result,setResult]=useState(""); const [err,setErr]=useState("");
+function AIBox({ theme, recipientType, to, from, onUse }) {
+  const [name,setName]=useState(to||""); const [sender,setSender]=useState(from||""); const [tone,setTone]=useState("hangat");
+  const [loading,setLoading]=useState(false); const [result,setResult]=useState(""); const [err,setErr]=useState(null);
   const th = THEMES.find(t=>t.id===theme)||THEMES[0];
   const rt = RECIPIENT_TYPES.find(r=>r.id===recipientType)||RECIPIENT_TYPES[0];
 
   async function gen() {
-    if (!name) return;
-    setLoading(true); setResult(""); setErr("");
-    const prompt = `Buatkan pesan ucapan Time Capsule dalam bahasa Indonesia.\nTema: ${th.label}\nPenerima: ${name} (hubungan: ${rt.label})\nPengirim: ${sender||"seseorang yang peduli"}\nNada: ${tone}\nBuat pesan tulus 3-5 kalimat dengan 1-3 emoji. Tulis pesannya saja.`;
-    try {
-      const res = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:500,messages:[{role:"user",content:prompt}]})});
-      const data = await res.json();
-      const text = data.content?.find(b=>b.type==="text")?.text||"";
-      text ? setResult(text) : setErr("Gagal generate. Coba lagi.");
-    } catch { setErr("Koneksi gagal."); }
-    finally { setLoading(false); }
+    if (!name.trim() || loading) return;
+    setLoading(true); setResult(""); setErr(null);
+    const res = await callServer("generate-message", { accessCode:sessionStorage.getItem("timecapsule_sender_access"), to:name, from:sender, tone, theme:th.label, relation:rt.label });
+    setLoading(false);
+    if (res.status===200 && res.data.text) setResult(res.data.text);
+    else setErr({ text:serverError(res), code:res.data.code });
   }
 
   return (
     <div className="ai-box">
-      <div className="ai-ttl">✨ Generate dengan AI <span style={{fontSize:9,opacity:.6,fontWeight:400}}>— powered by Claude</span></div>
+      <div className="ai-ttl">✨ Bantu tulis dengan AI</div>
       <div className="ai-row">
         <input className="ai-inp" placeholder="Nama penerima *" value={name} onChange={e=>setName(e.target.value)}/>
         <input className="ai-inp" placeholder="Nama pengirim" value={sender} onChange={e=>setSender(e.target.value)}/>
@@ -947,9 +1042,9 @@ function AIBox({ theme, recipientType, onUse }) {
         <option value="haru">😢 Haru & Mendalam</option>
       </select>
       <button className="ai-btn" onClick={gen} disabled={loading||!name}>
-        {loading ? <><span className="ai-spin"/> Sedang menulis…</> : "✨ Generate Pesan AI"}
+        {loading ? <><span className="ai-spin"/> Sedang menulis…</> : result ? "Buat versi lain" : "Buatkan pesan"}
       </button>
-      {err && <div style={{marginTop:6,fontSize:11,color:"#FCA5A5",textAlign:"center"}}>{err}</div>}
+      {err && <div className="ai-err" role="alert">{err.text}{err.code && <small>Kode untuk admin: {err.code}</small>}</div>}
       {result && (
         <div>
           <div className="ai-result">{result}</div>
@@ -1072,6 +1167,31 @@ function NotifModal({ capsule, onClose }) {
 }
 
 /* ═══════════════════ LINK MODAL ═══════════════════ */
+// Setelah capsule tersimpan. Belum ada pemberitahuan otomatis, jadi pengirim sendiri yang membagikan link-nya.
+function SentModal({ capsule, onClose }) {
+  const [copied,setCopied]=useState(false);
+  const link = recipientLink(capsule);
+  const copy = () => navigator.clipboard?.writeText(link).then(()=>{ setCopied(true); setTimeout(()=>setCopied(false),2000); },()=>{});
+  return (
+    <div className="suc-ov">
+      <div className="suc-box sent" role="dialog" aria-modal="true" aria-labelledby="sent-ttl">
+        <div className="suc-ico">{capsule.localOnly?"📦":"✉️"}</div>
+        <div className="suc-ttl" id="sent-ttl">{capsule.localOnly ? "Tersimpan di perangkat ini" : "Surat siap dikirim!"}</div>
+        {capsule.localOnly ? <>
+          <div className="sent-p">Server sedang tidak tersedia, jadi link-nya belum bisa dibuka {capsule.to}. Buat ulang capsule ini saat server sudah normal.</div>
+          <button className="sent-x" onClick={onClose}>Tutup</button>
+        </> : <>
+          <div className="sent-p"><strong>Satu langkah lagi:</strong> kirim link-nya ke {capsule.to}. CapsuleMe belum memberi tahu penerima secara otomatis.</div>
+          <a className="wa-send" href={waLink(capsule)} target="_blank" rel="noopener noreferrer">Kirim via WhatsApp</a>
+          <button className="sent-c" onClick={copy}>{copied?"Link tersalin":"Salin link"}</button>
+          <div className="sent-n">{waNumber(capsule.email) ? `Terkirim dari WhatsApp kamu ke +${waNumber(capsule.email)}.` : "Terkirim dari WhatsApp kamu. Pilih kontaknya di sana."} Isi pesan tetap terkunci sampai {fmtLong(capsule.openAt)}.</div>
+          <button className="sent-x" onClick={onClose}>Nanti saja, simpan di Kapsulku</button>
+        </>}
+      </div>
+    </div>
+  );
+}
+
 function LinkModal({ capsule, onClose, onPreview, onNotif }) {
   const [copied,setCopied]=useState(false);
   const link = recipientLink(capsule);
@@ -1097,17 +1217,109 @@ function LinkModal({ capsule, onClose, onPreview, onNotif }) {
 }
 
 /* ═══════════════════ RECEIVER PAGE ═══════════════════ */
+// Gaya amplop. id disimpan bersama capsule (kolom envelope); daftar yang sama ada di netlify/functions/create-capsule.js.
+// edge = tepi, paper = kertas depan, body = badan amplop (terang, gelap), flap = penutup (terang, gelap).
+const ENVELOPES = [
+  { id:"klasik",   label:"Klasik",   mood:"Pos udara, hangat",      edge:"repeating-linear-gradient(135deg,#C9922F 0 14px,#FFF9EF 14px 24px,#18284A 24px 38px,#FFF9EF 38px 48px)", paper:"linear-gradient(160deg,#FFFDF8,#F8EFDC)", ink:"#17130E", sub:"#6B6257", by:"#18284A", body:["#F6E9CD","#ECD9B0"], flap:["#F4E4C2","#E6CE9C"], inside:"#C9AE78" },
+  { id:"romantis", label:"Romantis", mood:"Lembut, penuh cinta",    edge:"#B4234A", paper:"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84'%3E%3Cg fill='%23B4234A' fill-opacity='.13'%3E%3Cpath d='M20 30c-9-7-13-11-13-16a7 7 0 0 1 13-4 7 7 0 0 1 13 4c0 5-4 9-13 16z'/%3E%3Cpath d='M62 72c-6-5-9-8-9-11a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 3-3 6-9 11z'/%3E%3C/g%3E%3C/svg%3E\"),linear-gradient(160deg,#FFF8F8,#FBE3E6)", ink:"#5B1027", sub:"#80515E", by:"#A11D42", body:["#F6D3D9","#EBB6C0"], flap:["#EFC0C9","#DE98A6"], inside:"#A84460" },
+  { id:"ceria",    label:"Ceria",    mood:"Pesta dan kejutan",      edge:"repeating-linear-gradient(90deg,#E4572E 0 22px,#E9A820 22px 44px,#2A9D8F 44px 66px,#2F7FD1 66px 88px)", paper:"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='90'%3E%3Cg fill-opacity='.5'%3E%3Crect x='10' y='14' width='10' height='4' rx='2' fill='%23E4572E' transform='rotate(30 15 16)'/%3E%3Ccircle cx='52' cy='12' r='3' fill='%232A9D8F'/%3E%3Crect x='84' y='30' width='10' height='4' rx='2' fill='%23E9A820' transform='rotate(-35 89 32)'/%3E%3Ccircle cx='28' cy='58' r='3' fill='%237B4FC9'/%3E%3Crect x='62' y='68' width='10' height='4' rx='2' fill='%232F7FD1' transform='rotate(15 67 70)'/%3E%3C/g%3E%3C/svg%3E\"),#FFFDF7", ink:"#26214A", sub:"#5E5A78", by:"#C2401B", body:["#FFE3A3","#FBCF72"], flap:["#FFD37E","#F2B53F"], inside:"#C9812A" },
+  { id:"resmi",    label:"Resmi",    mood:"Rapi, untuk perusahaan", edge:"#18284A", paper:"linear-gradient(160deg,#FFFFFF,#EEF1F6)", ink:"#18284A", sub:"#5A6478", by:"#8A6418", body:["#2B3F6B","#1F3056"], flap:["#354B7C","#253960"], inside:"#101B34" },
+  { id:"elegan",   label:"Elegan",   mood:"Hitam emas, mewah",      edge:"linear-gradient(135deg,#F1C761,#A87922 45%,#F1C761)", paper:"linear-gradient(160deg,#23211D,#12110F)", ink:"#FFF3D6", sub:"#C9BFA9", by:"#F1C761", body:["#2A2723","#1B1916"], flap:["#36322C","#24211D"], inside:"#0C0B0A" },
+  { id:"alam",     label:"Alam",     mood:"Tenang dan segar",       edge:"#5C7F5F", paper:"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cg fill='%23436B4A' fill-opacity='.13'%3E%3Cpath d='M12 40C12 20 28 12 42 12c0 18-12 30-30 28z'/%3E%3Cpath d='M56 86c0-14 11-20 22-20 0 13-9 22-22 20z'/%3E%3C/g%3E%3C/svg%3E\"),linear-gradient(160deg,#FCFDF8,#EAF0E0)", ink:"#24382A", sub:"#5B6B5D", by:"#38663F", body:["#D5E1C9","#BDCFAE"], flap:["#C5D5B6","#A9C098"], inside:"#6E8A66" },
+  { id:"lembut",   label:"Lembut",   mood:"Pastel, manis",          edge:"repeating-linear-gradient(135deg,#C9DDF5 0 16px,#FFFFFF 16px 26px,#F7D3E0 26px 42px,#FFFFFF 42px 52px)", paper:"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='%238E7CC3' fill-opacity='.2'%3E%3Cpath d='M20 8l3 9 9 3-9 3-3 9-3-9-9-3 9-3z'/%3E%3Ccircle cx='64' cy='60' r='5'/%3E%3C/g%3E%3C/svg%3E\"),linear-gradient(160deg,#FFFFFF,#F3EEFB)", ink:"#3E3560", sub:"#6C6488", by:"#7A4B9E", body:["#E6DDF5","#D5C8EC"], flap:["#DCD0F0","#C7B6E4"], inside:"#9A86BF" },
+  { id:"tenang",   label:"Tenang",   mood:"Sederhana, khidmat",     edge:"#8A929C", paper:"linear-gradient(160deg,#FFFFFF,#F1F2F4)", ink:"#2C3138", sub:"#666D77", by:"#3E4751", body:["#E4E7EB","#D2D7DD"], flap:["#D9DDE2","#C3C9D1"], inside:"#8F98A3" },
+];
+const envelopeOf = id => ENVELOPES.find(e=>e.id===id) || ENVELOPES[0];
+const envelopeVars = e => ({ "--e-edge":e.edge, "--e-paper":e.paper, "--e-ink":e.ink, "--e-sub":e.sub, "--e-by":e.by, "--e-b1":e.body[0], "--e-b2":e.body[1], "--e-f1":e.flap[0], "--e-f2":e.flap[1], "--e-in":e.inside });
+// Saran amplop dari tema dan penerima. Duka dan cinta mengikuti tema; surat kantor selalu Resmi kecuali tema pesta.
+const THEME_ENVELOPE = { birthday:"ceria", surprise:"ceria", christmas:"ceria", love:"romantis", anniversary:"romantis", sympathy:"tenang", newbaby:"lembut", friendship:"lembut", graduation:"elegan", achievement:"elegan", promotion:"elegan", lebaran:"alam", newhouse:"alam", motivation:"alam" };
+function suggestEnvelope({ theme, recipientType }){
+  const byTheme = THEME_ENVELOPE[theme] || "klasik";
+  if (recipientType==="company" && !["ceria","tenang"].includes(byTheme)) return "resmi";
+  if (recipientType==="partner" && byTheme!=="tenang" && byTheme!=="ceria") return "romantis";
+  return byTheme;
+}
+// Surat dari perusahaan memakai nama perusahaan; selain itu nama pengirim (company berisi hubungan, mis. "Sahabat").
+const letterSender = c => (c.recipientType==="company" && c.company) || c.from;
+
+function EnvelopePicker({ form, avatar, onPick }) {
+  const suggested = suggestEnvelope(form);
+  const current = form.envelope || suggested;
+  const [trying,setTrying]=useState(false);
+  useEffect(()=>{ if(!trying) return; const t=setTimeout(()=>setTrying(false),LETTER_MS+900); return()=>clearTimeout(t); },[trying]);
+  const pick = id => { setTrying(false); onPick(id); };
+  return (
+    <>
+      <div className="ev-grid">
+        {ENVELOPES.map(e=>(
+          <button type="button" key={e.id} className={`ev-opt ${current===e.id?"on":""}`} style={envelopeVars(e)} aria-pressed={current===e.id} onClick={()=>pick(e.id)}>
+            <span className="ev-mini" aria-hidden="true"><span/></span>
+            <span className="ev-l">{e.label}</span>
+            <span className="ev-m">{e.mood}</span>
+            {suggested===e.id && <span className="ev-s">Disarankan</span>}
+          </button>
+        ))}
+      </div>
+      <div className="ev-prev">
+        <LetterEnvelope key={current} style={current} to={form.to.trim()||"Nama Penerima"} by={letterSender({...form, from:form.from.trim()||"Nama Kamu"})} stamp={THEME_PHOTOS[form.theme]||THEME_HERO_FALLBACK} seal={avatar} open={trying} onOpen={()=>setTrying(true)} hint="Ketuk untuk mencoba animasinya" still/>
+      </div>
+    </>
+  );
+}
+
+// Halaman tunggu: jawaban saat amplop terkunci diketuk, dan kalimat yang berganti setiap hari.
+const KNOCK_LINES = ["Belum waktunya. Sabar ya.","Suratnya masih tersegel rapat.","Ada yang menulis ini khusus untukmu.","Hampir penasaran? Tunggu sampai harinya tiba."];
+const DAILY_LINES = ["Seseorang meluangkan waktu untuk menulis ini kepadamu.","Hal baik memang layak ditunggu.","Coba tebak, kira-kira apa isinya?","Satu hari lagi terlewati, satu langkah lebih dekat.","Kira-kira siapa yang lebih tidak sabar, kamu atau pengirimnya?","Pesan ini sudah menunggumu sejak hari ia ditulis.","Simpan sedikit rasa penasaranmu untuk hari itu."];
+const DAY = 86400000;
+// Selisih tanggal kalender, supaya "besok" tetap berarti besok walau kurang dari 24 jam.
+const daysUntil = iso => { const a=new Date(), b=new Date(iso); return Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate())-new Date(a.getFullYear(),a.getMonth(),a.getDate()))/DAY); };
+const icsTime = d => new Date(d).toISOString().replace(/[-:]|\.\d{3}/g,"");
+function calendarLinks(c){
+  const url=window.location.href, end=new Date(c.openAt).getTime()+15*60000;
+  const title=`Buka surat dari ${letterSender(c)}`, text=`Suratmu di CapsuleMe sudah bisa dibuka: ${url}`;
+  const esc=s=>s.replace(/[\\;,]/g,"\\$&").replace(/\r?\n/g,"\\n");
+  const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//CapsuleMe//ID","BEGIN:VEVENT",`UID:${c.id}@capsuleme`,`DTSTAMP:${icsTime(Date.now())}`,`DTSTART:${icsTime(c.openAt)}`,`DTEND:${icsTime(end)}`,`SUMMARY:${esc(title)}`,`DESCRIPTION:${esc(text)}`,"BEGIN:VALARM","ACTION:DISPLAY","TRIGGER:PT0M",`DESCRIPTION:${esc(title)}`,"END:VALARM","END:VEVENT","END:VCALENDAR"].join("\r\n");
+  return {
+    google:`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${icsTime(c.openAt)}/${icsTime(end)}&details=${encodeURIComponent(text)}`,
+    ics:`data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`,
+  };
+}
+function WaitingRoom({ capsule, cd }) {
+  const days=daysUntil(capsule.openAt), soon=days<=0;
+  const peek=capsule.peek || { photos:capsule.images?.length||0, words:String(capsule.message||"").trim().split(/\s+/).filter(Boolean).length };
+  const start=new Date(capsule.createdAt||0).getTime(), end=new Date(capsule.openAt).getTime();
+  const progress=capsule.createdAt && end>start ? Math.min(100,Math.max(3,(Date.now()-start)/(end-start)*100)) : null;
+  const links=calendarLinks(capsule);
+  return (
+    <>
+      <div className="wr-big">{soon ? "Hari ini!" : days===1 ? "Besok!" : <><b>{days}</b> hari lagi</>}</div>
+      <div className="wr-line">{soon ? "Tinggal hitungan jam. Jangan jauh-jauh ya." : DAILY_LINES[Math.floor(Date.now()/DAY)%DAILY_LINES.length]}</div>
+      <div className="rv-cd">{[{v:cd.d,l:"Hari"},{v:cd.h,l:"Jam"},{v:cd.m,l:"Menit"},{v:cd.s,l:"Detik"}].map(({v,l})=><div key={l} className="rv-cd-c"><div className="rv-cd-n">{String(v).padStart(2,"0")}</div><div className="rv-cd-l">{l}</div></div>)}</div>
+      {progress!==null && <div className="wr-road"><div className="wr-bar" role="progressbar" aria-label="Perjalanan surat" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(progress)}><span style={{width:`${progress}%`}}/></div><div className="wr-ends"><span>Ditulis {fmtDate(capsule.createdAt)}</span><span>Dibuka {fmtDate(capsule.openAt)}</span></div></div>}
+      {capsule.teaser && <figure className="wr-tease"><figcaption>Petunjuk dari {capsule.from}</figcaption><blockquote>{capsule.teaser}</blockquote></figure>}
+      <div className="wr-peek">Di dalamnya ada <strong>{peek.words} kata</strong>{peek.photos>0 && <> dan <strong>{peek.photos} foto</strong></>} untukmu.</div>
+      <div className="rv-when"><DIcon name="calendar" size={18}/>Terbuka pada <strong>{fmtLong(capsule.openAt)}</strong></div>
+      <div className="wr-remind">
+        <span>Ingatkan aku di hari itu</span>
+        <a className="wr-b" href={links.google} target="_blank" rel="noopener noreferrer">Google Kalender</a>
+        <a className="wr-b" href={links.ics} download="surat-capsuleme.ics">Kalender iPhone / lainnya</a>
+      </div>
+    </>
+  );
+}
+
 // Lama animasi buka surat (ms); harus sama dengan akhir animasi .lt-letter di CSS.
 const LETTER_MS = 3300;
 const lessMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-function LetterEnvelope({ to, by, stamp, onStampError, seal, open, onOpen }) {
+function LetterEnvelope({ style, to, by, stamp, onStampError, seal, open, onOpen, hint, still, locked }) {
   const ref = useRef();
-  useEffect(()=>{ if(open && ref.current) ref.current.scrollIntoView({ block:"center", behavior:lessMotion()?"auto":"smooth" }); },[open]);
+  const [knocks,setKnocks]=useState(0);
+  useEffect(()=>{ if(open && !still && ref.current) ref.current.scrollIntoView({ block:"center", behavior:lessMotion()?"auto":"smooth" }); },[open,still]);
   return (
-    <div className={`lt-scene ${open?"is-open":""}`} ref={ref}>
+    <div className={`lt-scene ${open?"is-open":""}`} style={envelopeVars(envelopeOf(style))} ref={ref}>
       <div className="lt-float">
-        <button type="button" className="lt-btn" onClick={onOpen} disabled={open} aria-label={`${to}, kamu dapat surat dari ${by}. Buka surat`}>
-          <span className="lt-card" aria-hidden="true">
+        <button type="button" className="lt-btn" onClick={locked?()=>setKnocks(n=>n+1):onOpen} disabled={open} aria-label={`${to}, kamu dapat surat dari ${by}. ${locked?"Masih terkunci":"Buka surat"}`}>
+          <span key={knocks} className={`lt-card ${knocks?"lt-knock":""}`} aria-hidden="true">
             <span className="lt-face lt-front">
               <span className="lt-paper-in">
                 <span className="lt-brand">Capsule<em>Me</em></span>
@@ -1115,6 +1327,7 @@ function LetterEnvelope({ to, by, stamp, onStampError, seal, open, onOpen }) {
                 <span className="lt-to">{to},</span>
                 <span className="lt-line">kamu dapat surat dari</span>
                 <span className="lt-by">{by}</span>
+                {locked && <span className="lt-lock"><DIcon name="lock" size={22} sw={2}/></span>}
               </span>
             </span>
             <span className="lt-face lt-back">
@@ -1128,29 +1341,39 @@ function LetterEnvelope({ to, by, stamp, onStampError, seal, open, onOpen }) {
           </span>
         </button>
       </div>
-      <div className="lt-hint" aria-live="polite">{open ? "Membuka suratmu…" : "Ketuk surat untuk membukanya"}</div>
+      <div className="lt-hint" aria-live="polite">{open ? "Membuka surat…" : locked&&knocks ? KNOCK_LINES[(knocks-1)%KNOCK_LINES.length] : hint||"Ketuk surat untuk membukanya"}</div>
     </div>
   );
 }
 
-function ReceiverPage({ capsule, onBack }) {
-  const [phase,setPhase]=useState(isReady(capsule.openAt)?"ready":"locked");
-  const [cd,setCd]=useState(getCD(capsule.openAt));
+function ReceiverPage({ capsule, onBack, onUnlock }) {
+  // Hitung mundur mengikuti jam server (clockOffset), bukan jam perangkat penerima.
+  const opensAt = new Date(new Date(capsule.openAt).getTime()-(capsule.clockOffset||0)).toISOString();
+  const [phase,setPhase]=useState(isReady(opensAt)?"ready":"locked");
+  const [cd,setCd]=useState(getCD(opensAt));
   const [showReport,setShowReport]=useState(false);
   const theme = themeOf(capsule);
 
   // Data capsule bisa berganti (cache lokal -> data server): hitung ulang status selama belum dibuka.
-  useEffect(()=>{ setPhase(p=>(p==="locked"||p==="ready") ? (isReady(capsule.openAt)?"ready":"locked") : p); setCd(getCD(capsule.openAt)); },[capsule.openAt]);
+  useEffect(()=>{ setPhase(p=>(p==="locked"||p==="ready") ? (isReady(opensAt)?"ready":"locked") : p); setCd(getCD(opensAt)); },[opensAt]);
   // Hitung mundur hanya berjalan saat terkunci. Begitu waktunya tiba: nol, jadi siap, lalu berhenti.
   useEffect(()=>{
     if (phase!=="locked") return;
     const t=setInterval(()=>{
-      setCd(getCD(capsule.openAt));
-      if (isReady(capsule.openAt)) { clearInterval(t); setPhase("ready"); }
+      setCd(getCD(opensAt));
+      if (isReady(opensAt)) { clearInterval(t); setPhase("ready"); }
     },1000);
     return()=>clearInterval(t);
-  },[capsule.openAt,phase]);
-  function doOpen(){ if(phase==="ready") setPhase("opening"); }
+  },[opensAt,phase]);
+  // Waktunya tiba tapi isi pesan belum ada di sini: minta ke server sampai diberikan.
+  const waiting = phase==="ready" && !!capsule.locked;
+  useEffect(()=>{
+    if (!waiting || !onUnlock) return;
+    onUnlock();
+    const t=setInterval(onUnlock,3000);
+    return()=>clearInterval(t);
+  },[waiting,onUnlock]);
+  function doOpen(){ if(phase==="ready" && !waiting) setPhase("opening"); }
   // Animasi surat selesai -> tampilkan isi pesan dari atas halaman.
   useEffect(()=>{
     if (phase!=="opening") return;
@@ -1164,9 +1387,7 @@ function ReceiverPage({ capsule, onBack }) {
   const senderAvatar = safeAvatar(capsule.avatar);
   const heroFallback = e => { if(!e.currentTarget.dataset.fb){ e.currentTarget.dataset.fb="1"; e.currentTarget.src=THEME_HERO_FALLBACK; } };
 
-  // Surat dari perusahaan memakai nama perusahaan; selain itu nama pengirim (company berisi hubungan, mis. "Sahabat").
-  const letterBy = (capsule.recipientType==="company" && capsule.company) || capsule.from;
-  const showLetter = phase==="ready" || phase==="opening";
+  const showLetter = phase!=="opened";
 
   return (
     <div className={`rv-root ${phase==="opening"?"is-opening":""}`} style={phase==="opened"?{background:theme.bg}:undefined}>
@@ -1186,16 +1407,11 @@ function ReceiverPage({ capsule, onBack }) {
         </div>
 
         <div>
-          {showLetter ? <LetterEnvelope to={capsule.to} by={letterBy} stamp={heroImg} onStampError={heroFallback} seal={senderAvatar} open={phase==="opening"} onOpen={doOpen}/> :
+          {showLetter ? <LetterEnvelope style={capsule.envelope} to={capsule.to} by={letterSender(capsule)} stamp={heroImg} onStampError={heroFallback} seal={senderAvatar} open={phase==="opening"} onOpen={doOpen} locked={phase==="locked"} hint={phase==="locked"?"Suratnya masih tersegel. Coba ketuk.":waiting?"Menyiapkan suratmu…":undefined}/> :
           <section className={`rv-hero ${phase}`}>
             <img className="rv-hero-img" src={heroImg} alt="" onError={heroFallback} style={{objectPosition:THEME_FOCUS[capsule.theme]||"center"}}/>
             <div className="rv-hero-ov"/>
             <div className="rv-hero-copy">
-              {phase==="locked" && <>
-                <div className="rv-eye">Ada sesuatu untukmu</div>
-                <h1 className="rv-name">{capsule.to}</h1>
-                <p className="rv-sub"><strong>{capsule.from}</strong> menyimpan pesan istimewa untukmu. Sabar ya.</p>
-              </>}
               {phase==="opened" && <>
                 <div className="rv-eye">Untuk</div>
                 <h1 className="rv-name">{capsule.to}</h1>
@@ -1206,13 +1422,12 @@ function ReceiverPage({ capsule, onBack }) {
 
           <div className="rv-panel">
             {phase==="locked" && <>
-              <div className="rv-cd">{[{v:cd.d,l:"Hari"},{v:cd.h,l:"Jam"},{v:cd.m,l:"Menit"},{v:cd.s,l:"Detik"}].map(({v,l})=><div key={l} className="rv-cd-c"><div className="rv-cd-n">{String(v).padStart(2,"0")}</div><div className="rv-cd-l">{l}</div></div>)}</div>
-              <div className="rv-when"><DIcon name="calendar" size={18}/>Terbuka pada <strong>{fmtLong(capsule.openAt)}</strong></div>
+              <WaitingRoom capsule={capsule} cd={cd}/>
               <div className="rv-safe"><DIcon name="shield" size={20}/><span><strong>Ini bukan spam.</strong> Pesan resmi via CapsuleMe. Tidak ada data yang diminta.</span></div>
               <button className="rv-report" onClick={()=>setShowReport(true)}><DIcon name="flag" size={16}/>Laporkan Konten</button>
             </>}
-            {showLetter && <>
-              <button className="rv-open" onClick={doOpen}>Buka Capsule Sekarang <DIcon name="arrow" size={22} sw={2.2}/></button>
+            {(phase==="ready"||phase==="opening") && <>
+              <button className="rv-open" onClick={doOpen} disabled={waiting}>{waiting ? "Menyiapkan suratmu…" : "Buka Capsule Sekarang"} <DIcon name="arrow" size={22} sw={2.2}/></button>
               <div className="rv-safe"><DIcon name="shield" size={20}/><span><strong>Aman 100%.</strong> Tidak ada data yang diminta.</span></div>
               <button className="rv-report" onClick={()=>setShowReport(true)}><DIcon name="flag" size={16}/>Laporkan Konten</button>
             </>}
@@ -1237,9 +1452,9 @@ function ReceiverPage({ capsule, onBack }) {
 
 /* ═══════════════════ CREATE FORM ═══════════════════ */
 function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCredits, avatar, avatarErr, onPickAvatar, onRemoveAvatar }) {
-  const [form,setForm]=useState({to:"",email:"",from:"",company:"",message:"",openAt:"",theme:"birthday",recipientType:"personal",msgMode:"tulis"});
+  const [form,setForm]=useState({to:"",email:"",from:"",company:"",message:"",openAt:"",theme:"birthday",recipientType:"personal",msgMode:"tulis",envelope:"",teaser:""});
   const [images,setImages]=useState([]); const [fileErr,setFileErr]=useState(""); const [selTpl,setSelTpl]=useState(null);
-  const [sendErr,setSendErr]=useState(""); const [submitting,setSubmitting]=useState(false);
+  const [sendErr,setSendErr]=useState(null); const [submitting,setSubmitting]=useState(false);
   const fileRef = useRef();
   const fc = e => setForm(f=>({...f,[e.target.name]:e.target.value}));
   const canSend = form.to && form.message && form.openAt && credits > 0;
@@ -1256,14 +1471,14 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
     e.target.value="";
   }
 
-  async function send() {
+  async function send(withoutPhotos=false) {
     if (!canSend || submitting) return;
-    setSendErr("");
+    setSendErr(null);
     setSubmitting(true);
     const contact = form.email.trim();
     // Tanggal buka disimpan lengkap dengan zona waktu, supaya server dan penerima membaca jam yang sama.
     let accountName=""; try { accountName=JSON.parse(sessionStorage.getItem("capsuleme_sender")||"{}").name||""; } catch {}
-    const c = { id:Date.now(), from:form.from.trim()||accountName||"Pengirim", company:form.company, to:form.to.trim(), email:contact, message:form.message, theme:form.theme, openAt:new Date(form.openAt).toISOString(), images:images.map(i=>i.url), recipientType:form.recipientType, avatar:avatar||"" };
+    const c = { id:Date.now(), from:form.from.trim()||accountName||"Pengirim", company:form.company, to:form.to.trim(), email:contact, message:form.message, theme:form.theme, openAt:new Date(form.openAt).toISOString(), images:withoutPhotos?[]:images.map(i=>i.url), recipientType:form.recipientType, avatar:avatar||"", envelope:form.envelope||suggestEnvelope(form), teaser:form.teaser.trim(), createdAt:new Date().toISOString() };
     // Semua capsule dikirim ke server. Email/WA hanya kontak, bukan syarat penyimpanan.
     let serverDown = false;
     try {
@@ -1293,7 +1508,9 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
       } else if (res.status === 404 || res.status === 501 || (res.ok && !isJson)) {
         serverDown = true;
       } else {
-        setSendErr((data && data.error) || "Gagal menyimpan capsule. Token tidak dipotong. Coba lagi.");
+        if (data && data.error) setSendErr({ title:data.error, reason:data.reason, code:data.code, photoFailed:!!data.photoFailed });
+        else if (res.status===413 || images.length>0) setSendErr({ title:"Capsule belum terkirim. Token tidak dipotong.", reason:"Total ukuran foto mungkin terlalu besar untuk dikirim sekaligus. Kurangi jumlah fotonya.", code:`KIRIM-${res.status}`, photoFailed:images.length>0 });
+        else setSendErr({ title:"Capsule belum terkirim.", reason:"Server sedang gangguan. Cek sisa token dulu, lalu coba lagi beberapa menit lagi.", code:`KIRIM-${res.status}` });
         setSubmitting(false);
         return;
       }
@@ -1305,7 +1522,7 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
       if (!spendCredit()) { setSubmitting(false); return; }
       c.localOnly = true;
     }
-    setCapsules(p=>[c,...p]); setForm(f=>({...f,to:"",email:"",message:"",openAt:""})); setImages([]); setSelTpl(null); onSuccess();
+    setCapsules(p=>[c,...p]); setForm(f=>({...f,to:"",email:"",message:"",openAt:"",teaser:""})); setImages([]); setSelTpl(null); onSuccess();
     setSubmitting(false);
   }
 
@@ -1351,6 +1568,11 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
         </div>
       </div>
 
+      <div className="card" style={{animationDelay:".1s"}}>
+        <div className="card-ttl">✉️ Amplop</div><div className="card-sub">Pilih sesuai suasana. Saran mengikuti tema dan penerimamu.</div>
+        <EnvelopePicker form={form} avatar={avatar} onPick={id=>setForm(f=>({...f,envelope:id}))}/>
+      </div>
+
       <div className="card" style={{animationDelay:".12s"}}>
         <div className="card-ttl">✍️ Pesan</div><div className="card-sub">Pilih cara membuat pesanmu</div>
         <div className="msg-tabs">
@@ -1367,7 +1589,7 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
             {selTpl!==null && <div className="fg" style={{marginTop:8}}><label>Edit (opsional)</label><textarea name="message" value={form.message} onChange={fc} maxLength={1000}/><div className="charcount">{form.message.length}/1000</div></div>}
           </div>
         )}
-        {form.msgMode==="ai" && <AIBox theme={form.theme} recipientType={form.recipientType} onUse={txt=>setForm(f=>({...f,message:txt,msgMode:"tulis"}))}/>}
+        {form.msgMode==="ai" && <AIBox to={form.to} from={form.from} theme={form.theme} recipientType={form.recipientType} onUse={txt=>setForm(f=>({...f,message:txt,msgMode:"tulis"}))}/>}
         {form.msgMode==="tulis" && <div className="fg" style={{marginBottom:0}}><label>Isi Pesan *</label><textarea name="message" value={form.message} onChange={fc} placeholder="Tulis pesan tulus dari hatimu…" maxLength={1000}/><div className="charcount">{form.message.length}/1000</div></div>}
 
         <div className="fg" style={{marginTop:13,marginBottom:0}}>
@@ -1383,11 +1605,20 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
       <div className="card" style={{animationDelay:".16s"}}>
         <div className="card-ttl">⏰ Waktu Buka</div><div className="card-sub">Capsule hanya bisa dibuka setelah waktu ini</div>
         <div className="fg"><label>Tanggal & Jam *</label><input type="datetime-local" name="openAt" value={form.openAt} onChange={fc} min={new Date().toISOString().slice(0,16)}/></div>
+        <div className="fg"><label>Petunjuk untuk penerima (opsional)</label><input name="teaser" maxLength={140} value={form.teaser} onChange={fc} placeholder="Contoh: Ingat hujan di Bandung?"/><div className="fg-note">Terlihat selama surat masih terkunci, supaya penerima makin penasaran. Isi pesan dan foto tetap rahasia sampai waktunya.</div></div>
         {form.openAt && <div className="dt-box">🔒 Terkunci hingga {fmtLong(form.openAt)}</div>}
       </div>
 
-      <button className="btn-main" onClick={send} disabled={!canSend || submitting}>{submitting ? "Menyimpan..." : credits > 0 ? `📦 Kirim Capsule ${themeOf(form).emoji}` : "Kredit habis - hubungi admin"}</button>
-      {sendErr && <div className="file-err" style={{marginTop:8}}>{sendErr}</div>}
+      <button className="btn-main" onClick={()=>send()} disabled={!canSend || submitting}>{submitting ? "Menyimpan..." : credits > 0 ? `📦 Kirim Capsule ${themeOf(form).emoji}` : "Kredit habis - hubungi admin"}</button>
+      {sendErr && <div className="send-err" role="alert">
+        <strong>{sendErr.title}</strong>
+        {sendErr.reason && <p>{sendErr.reason}</p>}
+        {sendErr.photoFailed && <div className="send-err-b">
+          <button type="button" onClick={()=>send()} disabled={submitting}>Coba lagi</button>
+          <button type="button" onClick={()=>send(true)} disabled={submitting}>Kirim tanpa foto</button>
+        </div>}
+        {sendErr.code && <small>Kode untuk admin: {sendErr.code}</small>}
+      </div>}
     </div>
   );
 }
@@ -1822,16 +2053,7 @@ function SenderApp({ accessCode, onLogout }) {
 
       {linkModal && <LinkModal capsule={linkModal} onClose={()=>setLinkModal(null)} onPreview={()=>{setViewing(linkModal);setLinkModal(null);}} onNotif={()=>{setNotifModal(linkModal);setLinkModal(null);}}/>}
       {notifModal && <NotifModal capsule={notifModal} onClose={()=>setNotifModal(null)}/>}
-      {showSuccess && (
-        <div className="suc-ov">
-          <div className="suc-box">
-            <div className="suc-ico">📦✨</div>
-            <div className="suc-ttl">Capsule Terkirim!</div>
-            <div className="suc-sub">Pesanmu sudah dikunci. Penerima akan mendapat notifikasi saat waktunya tiba.</div>
-            <button className="btn-accent" onClick={()=>setShowSuccess(false)}>Tutup</button>
-          </div>
-        </div>
-      )}
+      {showSuccess && capsules[0] && <SentModal capsule={capsules[0]} onClose={()=>setShowSuccess(false)}/>}
     </>
   );
 }
@@ -1848,7 +2070,7 @@ function AdminLogin({ onLogin }) {
       const res = await fetch("/.netlify/functions/admin-login", { method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({ password:pass }) });
       const isJson = (res.headers.get("content-type")||"").includes("application/json");
       const data = isJson ? await res.json().catch(()=>({})) : {};
-      if (res.ok && data.ok) { onLogin(); return; }
+      if (res.ok && data.ok && data.token) { onLogin(data.token); return; }
       if (res.status===401) setErr("Password salah. Akses ditolak.");
       else if (res.status===501) setErr("Sandi admin belum diatur di server.");
       else setErr("Server admin tidak tersedia. Login admin hanya berjalan di situs online.");
@@ -1927,27 +2149,124 @@ function AdminLogin({ onLogin }) {
   );
 }
 
-function AdminPanel({ onLogout }) {
-  const [tab,setTab]=useState("dashboard");
+const TOKEN_CHOICES = [10,25,50,100];
+const senderCodeLink = s => `https://api.whatsapp.com/send?${waNumber(s.whatsapp)?`phone=${waNumber(s.whatsapp)}&`:""}text=${encodeURIComponent(`Halo *${s.name}*! 👋\n\nPengajuan akses CapsuleMe kamu sudah disetujui.\n\n🔑 Kode akses: *${s.access_code}*\n🎟️ Token: *${(s.credits||0)-(s.credits_used||0)}* capsule\n\nMasuk di sini:\n${window.location.origin}\n\nKode ini rahasia, jangan dibagikan ke orang lain ya.`)}`;
+
+function OwnerSenders({ token, onExpired, onPending }) {
+  const [list,setList]=useState(null);
+  const [err,setErr]=useState("");
+  const [note,setNote]=useState("");
+  const [busy,setBusy]=useState("");
+  const [amount,setAmount]=useState({});
+  const [query,setQuery]=useState("");
+
+  const call = async body => {
+    setErr("");
+    const res = await callServer("admin-senders", body, token);
+    if (res.status===401) { onExpired(); return null; }
+    if (res.status!==200 || !res.data.ok) { setErr(serverError(res)); return null; }
+    return res.data;
+  };
+  const load = async () => { setBusy("list"); const d=await call({ action:"list" }); if(d) setList(d.senders); setBusy(""); };
+  useEffect(()=>{ load(); },[]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pending = (list||[]).filter(s=>s.status==="pending");
+  useEffect(()=>{ onPending(pending.length); },[pending.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const act = async (s, body, done) => {
+    if (busy) return;
+    setBusy(s.id); setNote("");
+    const d = await call({ id:s.id, ...body });
+    if (d) { setList(l=>l.map(x=>x.id===s.id?d.sender:x)); setNote(done(d.sender)); }
+    setBusy("");
+  };
+  const amountOf = s => amount[s.id] ?? 10;
+  const pickAmount = (s, label) => (
+    <label className="own-amt">{label}
+      <input type="number" min="1" max="1000" list="own-tokens" inputMode="numeric" value={amountOf(s)} onChange={e=>setAmount(a=>({...a,[s.id]:e.target.value===""?"":Math.floor(Number(e.target.value))}))}/>
+    </label>
+  );
+  const validAmount = s => amountOf(s)>=1 && amountOf(s)<=1000;
+  const contact = s => [s.email, s.whatsapp].filter(Boolean).join(" · ") || "Tanpa kontak";
+  const q = query.trim().toLowerCase();
+  const others = (list||[]).filter(s=>s.status!=="pending" && (!q || [s.name,s.company,s.email,s.whatsapp,s.access_code].some(v=>String(v||"").toLowerCase().includes(q))));
+
+  return (
+    <div className="wrap own">
+      <datalist id="own-tokens">{TOKEN_CHOICES.map(n=><option key={n} value={n}/>)}</datalist>
+      <div className="own-head">
+        <div><div className="pg-title" style={{color:"#F9FAFB"}}>Pengirim</div><div className="own-sub">Setujui pengajuan dan atur token</div></div>
+        <button className="own-b" onClick={load} disabled={!!busy}>{busy==="list"?"Memuat…":"Muat ulang"}</button>
+      </div>
+      {err && <div className="own-msg bad" role="alert">{err}</div>}
+      {note && <div className="own-msg good" role="status">{note}</div>}
+
+      <h2 className="own-h">Menunggu persetujuan{list && ` (${pending.length})`}</h2>
+      {list && pending.length===0 && <div className="own-empty">Tidak ada pengajuan baru.</div>}
+      {pending.map(s=>(
+        <div key={s.id} className="own-card new">
+          <div className="own-n">{s.name}</div>
+          <div className="own-d">{s.company||"Tanpa perusahaan"} · {contact(s)}</div>
+          {s.catatan && <div className="own-q">{s.catatan}</div>}
+          <div className="own-d">Diajukan {fmtDate(s.created_at)}</div>
+          <div className="own-act">
+            {pickAmount(s,"Token")}
+            <button className="own-b gold" disabled={!!busy||!validAmount(s)} onClick={()=>act(s,{ action:"approve", tokens:amountOf(s) },x=>`${x.name} disetujui dengan ${x.credits} token. Kode: ${x.access_code}. Kirim kodenya lewat tombol WhatsApp di bawah.`)}>{busy===s.id?"Memproses…":"Setujui"}</button>
+            <button className="own-b red" disabled={!!busy} onClick={()=>window.confirm(`Tolak pengajuan dari ${s.name}?`)&&act(s,{ action:"reject" },x=>`Pengajuan ${x.name} ditolak.`)}>Tolak</button>
+          </div>
+        </div>
+      ))}
+
+      <h2 className="own-h">Daftar pengirim</h2>
+      <input className="own-search" type="search" placeholder="Cari nama, perusahaan, atau kode" aria-label="Cari pengirim" value={query} onChange={e=>setQuery(e.target.value)}/>
+      {list && others.length===0 && <div className="own-empty">{q?"Tidak ada yang cocok.":"Belum ada pengirim."}</div>}
+      {others.map(s=>{
+        const ok=s.status==="approved", active=ok&&s.is_active!==false;
+        return (
+          <div key={s.id} className="own-card">
+            <div className="own-row"><div className="own-n">{s.name}</div><span className={`own-tag ${active?"on":""}`}>{ok?(active?"Aktif":"Nonaktif"):"Ditolak"}</span></div>
+            <div className="own-d">{s.company||"Tanpa perusahaan"} · {contact(s)}</div>
+            {ok && <div className="own-tok"><span>Kode <b>{s.access_code}</b></span><span>Sisa <b>{(s.credits||0)-(s.credits_used||0)}</b> dari {s.credits||0} token</span></div>}
+            <div className="own-act">
+              {pickAmount(s,ok?"Tambah":"Token")}
+              {ok ? <>
+                <button className="own-b gold" disabled={!!busy||!validAmount(s)} onClick={()=>act(s,{ action:"add_tokens", tokens:amountOf(s) },x=>`Token ${x.name} ditambah ${amountOf(s)}. Sisa sekarang ${x.credits-(x.credits_used||0)}.`)}>{busy===s.id?"Memproses…":"Tambah token"}</button>
+                {active && <a className="own-b wa" href={senderCodeLink(s)} target="_blank" rel="noopener noreferrer">Kirim kode via WhatsApp</a>}
+                <button className={`own-b ${active?"red":""}`} disabled={!!busy} onClick={()=>(!active||window.confirm(`Nonaktifkan ${s.name}? Kodenya tidak bisa dipakai sampai diaktifkan lagi.`))&&act(s,{ action:"set_active", active:!active },x=>`${x.name} ${x.is_active===false?"dinonaktifkan":"diaktifkan"}.`)}>{active?"Nonaktifkan":"Aktifkan"}</button>
+              </> : <button className="own-b gold" disabled={!!busy||!validAmount(s)} onClick={()=>act(s,{ action:"approve", tokens:amountOf(s) },x=>`${x.name} disetujui dengan ${x.credits} token. Kode: ${x.access_code}.`)}>{busy===s.id?"Memproses…":"Setujui sekarang"}</button>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function AdminPanel({ token, onLogout }) {
+  const [tab,setTab]=useState("senders");
+  const [pendingCount,setPendingCount]=useState(0);
   const [capsules]=useState(DEMO_CAPSULES);
   const [reports,setReports]=useState([{id:1,from:"User Anonymous",to:"Budi",reason:"Konten mencurigakan"},{id:2,from:"User 042",to:"Dewi",reason:"Spam"}]);
   const dismiss = id => setReports(r=>r.filter(x=>x.id!==id));
 
   return (
-    <>
+    <div className="own-root">
       <style>{css}</style>
       <header className="adm-hdr">
         <div className="adm-logo"><img src="/capsuleme-logo.png" alt="CapsuleMe"/><span>CapsuleMe Admin</span></div>
         <nav className="nav">
+          <button className={`nb nb-adm ${tab==="senders"?"on":""}`} onClick={()=>setTab("senders")}>Pengirim{pendingCount>0&&<span className="npill">{pendingCount}</span>}</button>
           <button className={`nb nb-adm ${tab==="dashboard"?"on":""}`} onClick={()=>setTab("dashboard")}>Dashboard</button>
           <button className={`nb nb-adm ${tab==="capsules"?"on":""}`} onClick={()=>setTab("capsules")}>Capsule</button>
           <button className={`nb nb-adm ${tab==="mod"?"on":""}`} onClick={()=>setTab("mod")}>🛡️ Moderasi{reports.length>0&&<span className="npill">{reports.length}</span>}</button>
         </nav>
         <div style={{display:"flex",alignItems:"center",gap:8}}>
-          <span className="adm-badge">🔧 Admin</span>
+          <span className="adm-badge">Owner</span>
           <button className="adm-logout" onClick={onLogout}>Keluar</button>
         </div>
       </header>
+
+      {tab==="senders" && <OwnerSenders token={token} onExpired={onLogout} onPending={setPendingCount}/>}
+      {tab!=="senders" && <div className="own-demo">Bagian ini masih menampilkan data contoh, belum data asli.</div>}
 
       {tab==="dashboard" && (
         <div className="wrap">
@@ -2016,29 +2335,39 @@ function AdminPanel({ onLogout }) {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
 
+// Sesi owner (berlaku 8 jam) diperiksa server pada setiap tindakan, bukan hanya di halaman login.
+const OWNER_SESSION = "capsuleme_owner_session";
 function AdminPage() {
-  const [loggedIn,setLoggedIn]=useState(false);
-  if (!loggedIn) return <AdminLogin onLogin={()=>setLoggedIn(true)}/>;
-  return <AdminPanel onLogout={()=>setLoggedIn(false)}/>;
+  const [token,setToken]=useState(()=>sessionStorage.getItem(OWNER_SESSION)||"");
+  const login = t => { sessionStorage.setItem(OWNER_SESSION,t); setToken(t); };
+  const logout = () => { sessionStorage.removeItem(OWNER_SESSION); setToken(""); };
+  if (!token) return <AdminLogin onLogin={login}/>;
+  return <AdminPanel token={token} onLogout={logout}/>;
 }
 
 function ReceiverRoute({ slug }) {
   const [capsule,setCapsule]=useState(()=>findCapsuleBySlug(slug));
   const [loading,setLoading]=useState(!capsule);
   const [err,setErr]=useState("");
+  // Dipanggil saat hitung mundur habis: server baru memberi isi pesan setelah tanggal buka.
+  const refresh = useCallback(async()=>{
+    const res = await fetch(`/.netlify/functions/get-capsule?slug=${encodeURIComponent(slug)}`);
+    if (!res.ok) return false;
+    const data = await res.json();
+    setCapsule({ ...data, clockOffset:data.now ? data.now-Date.now() : 0 });
+    return true;
+  },[slug]);
+  const unlock = useCallback(()=>{ refresh().catch(()=>{}); },[refresh]);
 
   useEffect(()=>{
     let alive = true;
     async function load() {
       try {
-        const res = await fetch(`/.netlify/functions/get-capsule?slug=${encodeURIComponent(slug)}`);
-        if (!alive) return;
-        if (res.ok) setCapsule(await res.json());
-        else setErr("Capsule tidak ditemukan atau backend belum aktif.");
+        if (!(await refresh()) && alive) setErr("Capsule tidak ditemukan atau backend belum aktif.");
       } catch {
         if (alive) setErr("Gagal mengambil capsule.");
       } finally {
@@ -2047,11 +2376,11 @@ function ReceiverRoute({ slug }) {
     }
     load();
     return()=>{ alive=false; };
-  },[slug]);
+  },[refresh]);
 
   if (loading) return <><style>{css}</style><div className="admin-login-pg"><div className="login-card"><div className="login-ico">📦</div><div className="login-ttl">Membuka Capsule</div><div className="login-sub">Sebentar, kami mengambil pesanmu...</div></div></div></>;
   if (!capsule) return <><style>{css}</style><div className="admin-login-pg"><div className="login-card"><div className="login-ico">🔎</div><div className="login-ttl">Capsule Tidak Ditemukan</div><div className="login-sub">{err || "Link ini tidak valid."}</div><button className="login-btn" onClick={()=>{window.location.href="/";}}>Kembali</button></div></div></>;
-  return <><style>{css}</style><ReceiverPage capsule={capsule} onBack={()=>{ window.location.href="/"; }}/></>;
+  return <><style>{css}</style><ReceiverPage capsule={capsule} onUnlock={unlock} onBack={()=>{ window.location.href="/"; }}/></>;
 }
 
 function SenderAccessGate({ onLogin }) {
@@ -2066,24 +2395,16 @@ function SenderAccessGate({ onLogin }) {
     if (!kode) { setErr("Masukkan kode akses terlebih dahulu."); return; }
     setLoading(true);
     setErr("");
-    try {
-      const { data, error } = await supabase.rpc("check_sender_code", { p_code: kode });
-      if (error) { setErr("Gagal terhubung ke server. Coba lagi."); setLoading(false); return; }
-      if (!data || !data.ok) {
-        setErr(data?.error || "Kode akses tidak ditemukan.");
-        setCode("");
-        setLoading(false);
-        return;
-      }
-
-      sessionStorage.setItem("timecapsule_sender_access", kode);
-      sessionStorage.setItem("capsuleme_sender", JSON.stringify(data));
-      onLogin(kode, data);
-    } catch {
-      setErr("Terjadi kesalahan. Periksa koneksi internet.");
-    } finally {
-      setLoading(false);
+    const res = await callServer("sender-login", { code:kode });
+    setLoading(false);
+    if (res.status!==200 || !res.data.ok) {
+      setErr(serverError(res));
+      if (res.status===401) setCode("");
+      return;
     }
+    sessionStorage.setItem("timecapsule_sender_access", kode);
+    sessionStorage.setItem("capsuleme_sender", JSON.stringify(res.data));
+    onLogin(kode, res.data);
   }
 
   if (showDaftar) return <FormMintaAkses onBack={()=>setShowDaftar(false)}/>;
@@ -2157,17 +2478,10 @@ function FormMintaAkses({ onBack }) {
   async function kirim() {
     if (!bisaKirim) { setErr("Nama dan email wajib diisi."); return; }
     setLoading(true); setErr("");
-    try {
-      const { error } = await supabase.from("senders").insert({
-        name: form.nama, email: form.email, whatsapp: form.whatsapp,
-        company: form.company || form.tujuan, catatan: form.catatan,
-        status: "pending", credits: 0
-      });
-      if (error) { setErr("Gagal mengirim pengajuan. Coba lagi."); setLoading(false); return; }
-      setSukses(true);
-    } catch {
-      setErr("Terjadi kesalahan. Periksa koneksi internet.");
-    } finally { setLoading(false); }
+    const res = await callServer("request-access", form);
+    setLoading(false);
+    if (res.status===200 && res.data.ok) setSukses(true);
+    else setErr(serverError(res));
   }
 
   if (sukses) return (
@@ -2180,7 +2494,7 @@ function FormMintaAkses({ onBack }) {
         <div className="login-ttl">Pengajuan Terkirim</div>
         <div className="login-sub" style={{lineHeight:1.7}}>
           Terima kasih, <strong>{form.nama}</strong>.<br/><br/>
-          Pengajuan Anda sedang kami tinjau. Kode akses akan dikirim ke <strong>{form.email}</strong> dalam 1×24 jam.
+          Pengajuan Anda sedang kami tinjau. Kalau disetujui, kode akses akan dikirim lewat WhatsApp atau email.
         </div>
         <button className="login-btn" onClick={onBack}>← Kembali ke Masuk</button>
       </div>
@@ -2195,7 +2509,7 @@ function FormMintaAkses({ onBack }) {
       <div className="login-card" style={{maxWidth:460}}>
         <img className="login-brand-logo" src="/capsuleme-logo.png" alt="CapsuleMe"/>
         <div className="login-ttl">Ajukan Akses</div>
-        <div className="login-sub">Isi data berikut. Kami kirim kode akses via email.</div>
+        <div className="login-sub">Isi data berikut. Kode akses dikirim lewat WhatsApp atau email setelah disetujui.</div>
         <input className="login-inp" name="nama" placeholder="Nama lengkap *" value={form.nama} onChange={fc}/>
         <input className="login-inp" name="email" placeholder="Alamat email *" value={form.email} onChange={fc} type="email"/>
         <input className="login-inp" name="whatsapp" placeholder="Nomor WhatsApp" value={form.whatsapp} onChange={fc}/>

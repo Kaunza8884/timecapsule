@@ -15,7 +15,8 @@ const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 const RECIPIENT_TYPES = ["company", "family", "friend", "partner", "personal"];
 // Kolom tambahan (migrasi 2026-12): kalau belum ada di tabel, capsule tetap disimpan tanpa kolom ini.
-const OPTIONAL_COLUMNS = ["from_name", "company", "sender_avatar"];
+const OPTIONAL_COLUMNS = ["from_name", "company", "sender_avatar", "envelope", "teaser"];
+const ENVELOPES = ["klasik", "romantis", "ceria", "resmi", "elegan", "alam", "lembut", "tenang"];
 
 function parseImages(list) {
   if (!Array.isArray(list)) return { images: [] };
@@ -29,6 +30,19 @@ function parseImages(list) {
     images.push({ type: match[1], ext: IMAGE_TYPES[match[1]], buffer });
   }
   return { images };
+}
+
+// Ubah galat Supabase Storage menjadi sebab yang bisa dipahami pengirim. Kode dipakai admin untuk melacak.
+function explainUpload(failure, number) {
+  const text = String(failure.detail || "").toLowerCase();
+  const photo = `Foto ke-${number}`;
+  if (failure.status === 0) return { code: "FOTO-KONEKSI", reason: "Server sedang tidak bisa menghubungi tempat penyimpanan foto. Coba lagi sebentar lagi." };
+  if (failure.status === 413 || /maximum allowed size|too large/.test(text)) return { code: "FOTO-UKURAN", reason: `${photo} terlalu besar. Hapus atau ganti dengan foto lain.` };
+  if (/mime/.test(text)) return { code: "FOTO-FORMAT", reason: `Format ${photo.toLowerCase()} tidak didukung. Pakai JPG, PNG, atau WEBP.` };
+  if (/bucket not found/.test(text)) return { code: "FOTO-WADAH", reason: "Tempat penyimpanan foto di server belum siap. Hubungi admin CapsuleMe." };
+  if ([401, 403].includes(failure.status) || /jwt|signature|unauthorized|row-level security/.test(text)) return { code: "FOTO-IZIN", reason: "Server belum diizinkan menyimpan foto. Hubungi admin CapsuleMe." };
+  if (failure.status >= 500) return { code: `FOTO-${failure.status}`, reason: "Tempat penyimpanan foto sedang gangguan. Coba lagi beberapa menit lagi." };
+  return { code: `FOTO-${failure.status}`, reason: `${photo} ditolak tempat penyimpanan. Coba foto lain, atau hubungi admin.` };
 }
 
 exports.handler = async (event) => {
@@ -113,17 +127,23 @@ exports.handler = async (event) => {
     from_name: fromName,
     company: company || null,
     sender_avatar: avatar || null,
+    envelope: ENVELOPES.includes(capsule.envelope) ? capsule.envelope : "klasik",
+    teaser: String(capsule.teaser || "").trim().slice(0, 140) || null,
   }));
   const ids = rows.map((row) => row.id);
 
   // ── Lampiran: unggah dulu ke Storage, supaya capsule tidak tersimpan tanpa gambarnya.
   const uploaded = [];
-  const upload = (path, image) =>
-    fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}/${path}`, {
-      method: "POST",
-      headers: { ...auth, "Content-Type": image.type, "x-upsert": "true" },
-      body: image.buffer,
-    });
+  // Mengembalikan null kalau berhasil, atau { status, detail } kalau gagal (status 0 = tidak terhubung).
+  const storagePost = async (path, type, body) => {
+    try {
+      const res = await fetch(`${supabaseUrl}/storage/v1/${path}`, { method: "POST", headers: { ...auth, "Content-Type": type, "x-upsert": "true" }, body });
+      return res.ok ? null : { status: res.status, detail: await res.text() };
+    } catch (error) {
+      return { status: 0, detail: error.message };
+    }
+  };
+  const upload = (path, image) => storagePost(`object/${BUCKET}/${path}`, image.type, image.buffer);
   const removeUploaded = async () => {
     if (!uploaded.length) return;
     await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}`, {
@@ -140,27 +160,25 @@ exports.handler = async (event) => {
     for (const id of ids) {
       for (let i = 0; i < images.length; i += 1) {
         const path = `${id}/${i}.${images[i].ext}`;
-        let res = await upload(path, images[i]);
-        if (!res.ok && !bucketChecked) {
+        let failure = await upload(path, images[i]);
+        if (failure && !bucketChecked && /bucket not found/i.test(failure.detail)) {
           // Bucket belum ada: buat sekali (privat), lalu ulangi unggahan.
           bucketChecked = true;
-          await fetch(`${supabaseUrl}/storage/v1/bucket`, {
-            method: "POST",
-            headers,
-            body: JSON.stringify({
-              id: BUCKET,
-              name: BUCKET,
-              public: false,
-              file_size_limit: MAX_IMAGE_BYTES,
-              allowed_mime_types: Object.keys(IMAGE_TYPES),
-            }),
-          }).catch(() => {});
-          res = await upload(path, images[i]);
+          const refused = await storagePost("bucket", "application/json", JSON.stringify({
+            id: BUCKET,
+            name: BUCKET,
+            public: false,
+            file_size_limit: MAX_IMAGE_BYTES,
+            allowed_mime_types: Object.keys(IMAGE_TYPES),
+          }));
+          if (refused) console.error("create-capsule bucket", refused.status, refused.detail);
+          failure = await upload(path, images[i]);
         }
-        if (!res.ok) {
-          const detail = await res.text();
+        if (failure) {
+          console.error("create-capsule upload", failure.status, failure.detail);
           await removeUploaded();
-          return json(500, { error: "Gagal menyimpan gambar lampiran. Token tidak dipotong.", detail });
+          const { code, reason } = explainUpload(failure, i + 1);
+          return json(502, { error: "Foto belum bisa disimpan, jadi capsule belum terkirim. Token tidak dipotong.", reason, code, photoFailed: true });
         }
         uploaded.push(path);
       }
@@ -175,17 +193,25 @@ exports.handler = async (event) => {
       body: JSON.stringify(list),
     });
 
-  let capsuleRes = await insert(rows);
-  if (!capsuleRes.ok) {
-    let detail = await capsuleRes.text();
-    if (OPTIONAL_COLUMNS.some((col) => detail.includes(col))) {
-      capsuleRes = await insert(rows.map(({ from_name, company, sender_avatar, ...row }) => row));
-      if (!capsuleRes.ok) detail = await capsuleRes.text();
+  // Kolom opsional yang belum ada di tabel dilepas satu per satu, kolom lain tetap tersimpan.
+  let pending = rows;
+  let detail = "";
+  let stored = false;
+  for (let attempt = 0; attempt <= OPTIONAL_COLUMNS.length && !stored; attempt += 1) {
+    const res = await insert(pending);
+    if (res.ok) {
+      stored = true;
+      break;
     }
-    if (!capsuleRes.ok) {
-      await removeUploaded();
-      return json(500, { error: "Gagal menyimpan capsule. Token tidak dipotong.", detail });
-    }
+    detail = await res.text();
+    const unknown = OPTIONAL_COLUMNS.find((col) => col in pending[0] && detail.includes(`'${col}' column`));
+    if (!unknown) break;
+    pending = pending.map(({ [unknown]: _omit, ...row }) => row);
+  }
+  if (!stored) {
+    await removeUploaded();
+    console.error("create-capsule insert", detail);
+    return json(500, { error: "Capsule belum terkirim. Token tidak dipotong.", reason: "Database menolak menyimpan capsule. Coba lagi, atau hubungi admin CapsuleMe.", code: "CAPSULE-SIMPAN" });
   }
 
   // ── Token dipotong hanya setelah capsule tersimpan, lewat fungsi database use_sender_credit
