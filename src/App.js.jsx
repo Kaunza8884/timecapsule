@@ -18,8 +18,11 @@ const THEMES = [
   { id:"farewell",   emoji:"✈️", label:"Perpisahan",        bg:"#F8FAFC", accent:"#475569", particle:"🌸" },
   { id:"motivation", emoji:"💪", label:"Semangat",          bg:"#FFF7ED", accent:"#C2410C", particle:"🔥" },
   { id:"newhouse",   emoji:"🏠", label:"Rumah Baru",        bg:"#F0FDF4", accent:"#065F46", particle:"🌿" },
-  { id:"sympathy",   emoji:"🙏", label:"Ucapan Duka",       bg:"#F8FAFC", accent:"#475569", particle:"🕊️" },
+  { id:"hajj",       emoji:"🕋", label:"Haji & Umrah",      bg:"#F7F5EE", accent:"#8A6A1F", particle:"🤍" },
+  // Tidak lagi ditawarkan; disimpan supaya surat lama bertema duka tetap tampil semestinya.
+  { id:"sympathy",   emoji:"🙏", label:"Ucapan Duka",       bg:"#F8FAFC", accent:"#475569", particle:"🕊️", retired:true },
 ];
+const PICK_THEMES = THEMES.filter(t=>!t.retired);
 
 const RECIPIENT_TYPES = [
   { id:"company",  label:"Karyawan / Tim",  icon:"🏢", desc:"HRD ke karyawan" },
@@ -87,9 +90,10 @@ const TEMPLATES = {
     {label:"Hangat",   text:"Selamat atas rumah barumu! 🏠\n\nSemoga rumah ini menjadi tempat yang penuh cinta, tawa, dan kenangan indah. 🌿"},
     {label:"Keluarga", text:"Selamat punya rumah sendiri! 🏠\n\nSemoga rumah ini menjadi surga kecil bagi keluargamu. Selamat ya! 🌿❤️"},
   ],
-  sympathy:[
-    {label:"Tulus",   text:"Kami turut berduka cita yang sedalam-dalamnya 🙏\n\nSemoga almarhum/almarhumah ditempatkan di sisi terbaik-Nya, dan semoga keluarga diberikan ketabahan."},
-    {label:"Singkat", text:"Kami turut berduka 🙏\n\nSemoga almarhum/almarhumah diterima di sisi Allah SWT, dan keluarga diberikan ketabahan. Kami selalu ada untukmu."},
+  hajj:[
+    {label:"Keberangkatan", text:"Selamat menunaikan ibadah di Tanah Suci 🕋\n\nSemoga perjalananmu dilancarkan, tubuhmu disehatkan, dan setiap doamu dikabulkan Allah SWT. Titip doa untuk kami di rumah ya 🤲"},
+    {label:"Kepulangan",    text:"Selamat datang kembali dari Tanah Suci 🤍\n\nAlhamdulillah, semoga ibadahmu diterima Allah SWT dan membawa keberkahan untukmu serta keluarga."},
+    {label:"Dari Perusahaan", text:"Atas nama seluruh jajaran pimpinan dan karyawan 🕋\n\nKami mengucapkan selamat menunaikan ibadah ke Tanah Suci. Semoga diberi kesehatan, kelancaran, dan ibadah yang diterima Allah SWT."},
   ],
   achievement:[
     {label:"Bangga", text:"Selamat atas pencapaianmu yang luar biasa! 🏆\n\nIni hasil dari kerja keras dan semangat yang tidak pernah padam. Teruslah melangkah lebih tinggi! ✨"},
@@ -1235,7 +1239,7 @@ const ENVELOPES = [
 const envelopeOf = id => ENVELOPES.find(e=>e.id===id) || ENVELOPES[0];
 const envelopeVars = e => ({ "--e-edge":e.edge, "--e-paper":e.paper, "--e-ink":e.ink, "--e-sub":e.sub, "--e-by":e.by, "--e-b1":e.body[0], "--e-b2":e.body[1], "--e-f1":e.flap[0], "--e-f2":e.flap[1], "--e-in":e.inside });
 // Saran amplop dari tema dan penerima. Duka dan cinta mengikuti tema; surat kantor selalu Resmi kecuali tema pesta.
-const THEME_ENVELOPE = { birthday:"ceria", surprise:"ceria", christmas:"ceria", love:"romantis", anniversary:"romantis", sympathy:"tenang", newbaby:"lembut", friendship:"lembut", graduation:"elegan", achievement:"elegan", promotion:"elegan", lebaran:"alam", newhouse:"alam", motivation:"alam" };
+const THEME_ENVELOPE = { birthday:"ceria", surprise:"ceria", christmas:"ceria", love:"romantis", anniversary:"romantis", sympathy:"tenang", newbaby:"lembut", friendship:"lembut", graduation:"elegan", achievement:"elegan", promotion:"elegan", lebaran:"alam", hajj:"alam", newhouse:"alam", motivation:"alam" };
 function suggestEnvelope({ theme, recipientType }){
   const byTheme = THEME_ENVELOPE[theme] || "klasik";
   if (recipientType==="company" && !["ceria","tenang"].includes(byTheme)) return "resmi";
@@ -1567,9 +1571,9 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
       </div>
 
       <div className="card" style={{animationDelay:".08s"}}>
-        <div className="card-ttl">🎨 Tema — {THEMES.length} pilihan</div><div className="card-sub">Pilih tema sesuai momen</div>
+        <div className="card-ttl">🎨 Tema — {PICK_THEMES.length} pilihan</div><div className="card-sub">Pilih tema sesuai momen</div>
         <div className="theme-grid">
-          {THEMES.map(t=><div key={t.id} className={`topt ${form.theme===t.id?"on":""}`} onClick={()=>{setForm(f=>({...f,theme:t.id}));setSelTpl(null);}}>{THEME_PHOTOS[t.id] ? <img className="topt-ph" src={THEME_PHOTOS[t.id]} alt=""/> : <div className="topt-e topt-box" style={{background:t.bg}}>{t.emoji}</div>}<div className="topt-l">{t.label}</div></div>)}
+          {PICK_THEMES.map(t=><div key={t.id} className={`topt ${form.theme===t.id?"on":""}`} onClick={()=>{setForm(f=>({...f,theme:t.id}));setSelTpl(null);}}>{THEME_PHOTOS[t.id] ? <img className="topt-ph" src={THEME_PHOTOS[t.id]} alt=""/> : <div className="topt-e topt-box" style={{background:t.bg}}>{t.emoji}</div>}<div className="topt-l">{t.label}</div></div>)}
         </div>
       </div>
 
@@ -1663,7 +1667,7 @@ function AboutPage({ onStart }) {
           <div className="sec-ttl" style={{color:"#F7F4EF",marginBottom:8}}>Dirancang untuk Semua</div>
           <div className="sec-sub" style={{color:"#6B6560",marginBottom:32}}>Dari ucapan personal hingga kebutuhan perusahaan.</div>
           <div className="feat-grid">
-            {[{ico:"🤖",ttl:"Generate AI",txt:"Biarkan AI Claude membuatkan pesan yang tulus dan berkesan — dalam hitungan detik."},{ico:"📋",ttl:"35+ Template",txt:"Template siap pakai untuk 16 tema berbeda. Pilih, edit, kirim."},{ico:"🔒",ttl:"Kunci Waktu",txt:"Pesan tidak bisa dibuka sebelum waktunya. Sistem kunci otomatis menjaga kejutan."},{ico:"🛡️",ttl:"Aman & Terpercaya",txt:"Badge verifikasi, nama pengirim jelas, tanpa login untuk penerima."},{ico:"🏢",ttl:"Fitur Perusahaan",txt:"HRD kirim ucapan ke seluruh karyawan sekaligus. Bangun kedekatan tim."},{ico:"📬",ttl:"Notifikasi Email & WA",txt:"Penerima otomatis dinotifikasi. Saat capsule siap — mereka langsung tahu."},{ico:"🎨",ttl:"16 Tema Momen",txt:"Dari ulang tahun hingga ucapan duka. Setiap momen punya temanya."},{ico:"🖼️",ttl:"Lampiran Gambar",txt:"Tambahkan foto kenangan. Gambar terbuka bersama pesan utama."},{ico:"🚩",ttl:"Moderasi Konten",txt:"Sistem pelaporan aktif 24/7. Upload video diblokir penuh."}].map((f,i)=>(
+            {[{ico:"🤖",ttl:"Generate AI",txt:"Biarkan AI membuatkan pesan yang tulus dan berkesan — dalam hitungan detik."},{ico:"📋",ttl:"35+ Template",txt:"Template siap pakai untuk 16 tema berbeda. Pilih, edit, kirim."},{ico:"🔒",ttl:"Kunci Waktu",txt:"Pesan tidak bisa dibuka sebelum waktunya. Sistem kunci otomatis menjaga kejutan."},{ico:"🛡️",ttl:"Aman & Terpercaya",txt:"Badge verifikasi, nama pengirim jelas, tanpa login untuk penerima."},{ico:"🏢",ttl:"Fitur Perusahaan",txt:"HRD kirim ucapan ke seluruh karyawan sekaligus. Bangun kedekatan tim."},{ico:"📬",ttl:"Notifikasi Email & WA",txt:"Penerima otomatis dinotifikasi. Saat capsule siap — mereka langsung tahu."},{ico:"🎨",ttl:"16 Tema Momen",txt:"Dari ulang tahun hingga ucapan duka. Setiap momen punya temanya."},{ico:"🖼️",ttl:"Lampiran Gambar",txt:"Tambahkan foto kenangan. Gambar terbuka bersama pesan utama."},{ico:"🚩",ttl:"Moderasi Konten",txt:"Sistem pelaporan aktif 24/7. Upload video diblokir penuh."}].map((f,i)=>(
               <div key={i} className="feat-card"><div className="feat-ico">{f.ico}</div><div className="feat-ttl">{f.ttl}</div><div className="feat-txt">{f.txt}</div></div>
             ))}
           </div>
@@ -1819,7 +1823,7 @@ function SenderApp({ accessCode, onLogout }) {
   const senderName = sender.name || "Pengirim";
   const tokenSisa = sender.sisa ?? 0;
   const tokenTotal = sender.total ?? 0;
-  const popularThemes = THEMES
+  const popularThemes = PICK_THEMES
     .map(t=>({...t, n:capsules.filter(c=>c.theme===t.id).length}))
     .sort((a,b)=>b.n-a.n)
     .slice(0,4);
@@ -1941,7 +1945,7 @@ function SenderApp({ accessCode, onLogout }) {
               </button>
               <button className="dstat" onClick={()=>setTab("create")}>
                 <span className="d-icirc"><DIcon name="palette" size={24}/></span>
-                <span><span className="dstat-n">{THEMES.length}</span><span className="dstat-l">Tema Tersedia</span></span>
+                <span><span className="dstat-n">{PICK_THEMES.length}</span><span className="dstat-l">Tema Tersedia</span></span>
                 <span className="d-chev"><DIcon name="chev" size={18}/></span>
               </button>
             </div>
@@ -2013,7 +2017,7 @@ function SenderApp({ accessCode, onLogout }) {
                     </button>
                     <button className="dqa-i" onClick={()=>setTab("create")}>
                       <span className="d-icirc"><DIcon name="palette" size={20}/></span>
-                      <span><span className="dqa-t">Pilih Tema</span><span className="dqa-h">{THEMES.length} tema di form Buat</span></span>
+                      <span><span className="dqa-t">Pilih Tema</span><span className="dqa-h">{PICK_THEMES.length} tema di form Buat</span></span>
                       <span className="d-chev"><DIcon name="chev" size={16}/></span>
                     </button>
                     <button className="dqa-i" onClick={()=>setTab("about")}>
