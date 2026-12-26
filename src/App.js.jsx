@@ -26,6 +26,7 @@ const PICK_THEMES = THEMES.filter(t=>!t.retired);
 
 const RECIPIENT_TYPES = [
   { id:"company",  label:"Karyawan / Tim",  icon:"🏢", desc:"HRD ke karyawan" },
+  { id:"customer", label:"Customer",         icon:"🛍️", desc:"Pelanggan, klien" },
   { id:"family",   label:"Keluarga",         icon:"👨‍👩‍👧", desc:"Orang tua, saudara" },
   { id:"friend",   label:"Sahabat",          icon:"🤝", desc:"Teman dekat" },
   { id:"partner",  label:"Orang Terkasih",   icon:"💑", desc:"Pasangan, kekasih" },
@@ -129,6 +130,8 @@ const isReady  = iso => new Date(iso)<=new Date();
 const timeLeft = iso => { const d=new Date(iso)-new Date(); if(d<=0)return null; const dy=Math.floor(d/86400000),hr=Math.floor((d%86400000)/3600000); return dy>0?`${dy} hari`:hr>0?`${hr} jam`:"< 1 jam"; };
 const getCD    = iso => { const d=Math.max(0,new Date(iso)-new Date()); return {d:Math.floor(d/86400000),h:Math.floor((d%86400000)/3600000),m:Math.floor((d%3600000)/60000),s:Math.floor((d%60000)/1000)}; };
 const themeOf  = c   => THEMES.find(t=>t.id===c.theme)||THEMES[0];
+// Surat atas nama perusahaan: memakai nama perusahaan, bukan hubungan pribadi.
+const isBusiness = type => type==="company" || type==="customer";
 const rtOf     = c   => RECIPIENT_TYPES.find(r=>r.id===c.recipientType)||RECIPIENT_TYPES[0];
 const slugOf   = c   => c.slug || `${String(c.to||"").split(" ")[0].toLowerCase()}-${c.id}`;
 const recipientPath = c => `/untuk/${slugOf(c)}`;
@@ -237,7 +240,7 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .charcount{text-align:right;font-size:11px;color:#9A9089;margin-top:3px;}
 
 /* RECIPIENT TYPES */
-.rtype-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;}
+.rtype-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;}
 .rtype-opt{padding:10px 5px;border-radius:10px;border:2px solid rgba(0,0,0,.08);cursor:pointer;text-align:center;background:#fff;transition:all .18s;}
 .rtype-opt:hover{border-color:#C9A84C;}
 .rtype-opt.on{border-color:#C9A84C;background:#FBF3E0;}
@@ -1242,12 +1245,12 @@ const envelopeVars = e => ({ "--e-edge":e.edge, "--e-paper":e.paper, "--e-ink":e
 const THEME_ENVELOPE = { birthday:"ceria", surprise:"ceria", christmas:"ceria", love:"romantis", anniversary:"romantis", sympathy:"tenang", newbaby:"lembut", friendship:"lembut", graduation:"elegan", achievement:"elegan", promotion:"elegan", lebaran:"alam", hajj:"alam", newhouse:"alam", motivation:"alam" };
 function suggestEnvelope({ theme, recipientType }){
   const byTheme = THEME_ENVELOPE[theme] || "klasik";
-  if (recipientType==="company" && !["ceria","tenang"].includes(byTheme)) return "resmi";
+  if (isBusiness(recipientType) && !["ceria","tenang"].includes(byTheme)) return "resmi";
   if (recipientType==="partner" && byTheme!=="tenang" && byTheme!=="ceria") return "romantis";
   return byTheme;
 }
 // Surat dari perusahaan memakai nama perusahaan; selain itu nama pengirim (company berisi hubungan, mis. "Sahabat").
-const letterSender = c => (c.recipientType==="company" && c.company) || c.from;
+const letterSender = c => (isBusiness(c.recipientType) && c.company) || c.from;
 
 function EnvelopePicker({ form, avatar, onPick }) {
   const suggested = suggestEnvelope(form);
@@ -1465,7 +1468,7 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
   const fileRef = useRef();
   const fc = e => setForm(f=>({...f,[e.target.name]:e.target.value}));
   // Kolom company berisi nama perusahaan atau hubungan, jadi diisi ulang saat jenis penerima berpindah di antara keduanya.
-  const pickType = id => setForm(f=>({...f, recipientType:id, company:(id==="company")===(f.recipientType==="company") ? f.company : id==="company" ? accountCompany(readSender()) : ""}));
+  const pickType = id => setForm(f=>({...f, recipientType:id, company:isBusiness(id)===isBusiness(f.recipientType) ? f.company : isBusiness(id) ? accountCompany(readSender()) : ""}));
   const canSend = form.to && form.message && form.openAt && credits > 0;
   const tpls = TEMPLATES[form.theme] || [];
 
@@ -1560,7 +1563,7 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
         </div>
         <div className="frow">
           <div className="fg"><label>Namamu</label><input name="from" value={form.from} onChange={fc} placeholder="Nama kamu"/></div>
-          {form.recipientType==="company"
+          {isBusiness(form.recipientType)
             ? <div className="fg"><label>Nama Perusahaan</label><input name="company" value={form.company} onChange={fc} placeholder="PT. Nama Perusahaan"/></div>
             : <div className="fg"><label>Hubungan</label><select name="company" value={form.company} onChange={fc}><option value="">— Pilih —</option><option>Ayah / Ibu</option><option>Kakak / Adik</option><option>Sahabat</option><option>Pasangan</option><option>Teman</option><option>Kerabat</option></select></div>}
         </div>
@@ -1598,7 +1601,7 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
             {selTpl!==null && <div className="fg" style={{marginTop:8}}><label>Edit (opsional)</label><textarea name="message" value={form.message} onChange={fc} maxLength={1000}/><div className="charcount">{form.message.length}/1000</div></div>}
           </div>
         )}
-        {form.msgMode==="ai" && <AIBox to={form.to} from={form.from} theme={form.theme} recipientType={form.recipientType} onUse={txt=>setForm(f=>({...f,message:txt,msgMode:"tulis"}))}/>}
+        {form.msgMode==="ai" && <AIBox to={form.to} from={letterSender(form)} theme={form.theme} recipientType={form.recipientType} onUse={txt=>setForm(f=>({...f,message:txt,msgMode:"tulis"}))}/>}
         {form.msgMode==="tulis" && <div className="fg" style={{marginBottom:0}}><label>Isi Pesan *</label><textarea name="message" value={form.message} onChange={fc} placeholder="Tulis pesan tulus dari hatimu…" maxLength={1000}/><div className="charcount">{form.message.length}/1000</div></div>}
 
         <div className="fg" style={{marginTop:13,marginBottom:0}}>
