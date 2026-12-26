@@ -169,3 +169,8 @@ Belum di-commit. Branch `main`, repo `Kaunza8884/timecapsule`.
 - Panel owner menandai pengajuan dengan email/WA yang sudah punya akun disetujui. Ini hanya peringatan, bukan larangan di server.
 - Pembayaran belum otomatis: owner menambah token setelah menerima uang.
 - Tes: 80/80 uji lokal, build, dan tampilan ukuran HP.
+
+## 2026-12-27 — Cegah pendaftaran ganda (PENDING CODEX REVIEW)
+- `request-access`: nomor WhatsApp wajib, dinormalkan ke 62..., dan email/nomor yang sudah disetujui atau masih pending ditolak (409). Yang pernah ditolak boleh mengajukan lagi.
+- Panel owner: tulisan tagihan diganti "Tanpa biaya untuk pengirim"; penambahan token oleh owner gratis.
+- Tes: 89/89 uji lokal. Keterbatasan: dua kiriman tepat bersamaan masih bisa lolos (belum ada unique index), kepemilikan nomor/email belum diverifikasi, dan pesan 409 memberi tahu bahwa kontak itu terdaftar.

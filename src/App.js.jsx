@@ -2357,7 +2357,7 @@ function OwnerSenders({ token, onExpired, onPending }) {
             {repeatNote(s)}
             <div className="own-act">
               {pickAmount(s,ok?"Tambah":"Token")}
-              {ok && validAmount(s) && <span className="own-d">Tagihan {rupiah(amountOf(s)*TOKEN_PRICE)}</span>}
+              {ok && <span className="own-d">Tanpa biaya untuk pengirim</span>}
               {ok ? <>
                 <button className="own-b gold" disabled={!!busy||!validAmount(s)} onClick={()=>act(s,{ action:"add_tokens", tokens:amountOf(s) },x=>`Token ${x.name} ditambah ${amountOf(s)}. Sisa sekarang ${x.credits-(x.credits_used||0)}.`)}>{busy===s.id?"Memproses…":"Tambah token"}</button>
                 {active && <a className="own-b wa" href={senderCodeLink(s)} target="_blank" rel="noopener noreferrer">Kirim kode via WhatsApp</a>}
@@ -2645,10 +2645,10 @@ function FormMintaAkses({ onBack }) {
   const [sukses, setSukses]   = useState(false);
   const [err, setErr]         = useState("");
   const fc = e => setForm(f=>({...f,[e.target.name]:e.target.value}));
-  const bisaKirim = form.nama && form.email;
+  const bisaKirim = form.nama && form.email && form.whatsapp;
 
   async function kirim() {
-    if (!bisaKirim) { setErr("Nama dan email wajib diisi."); return; }
+    if (!bisaKirim) { setErr("Nama, email, dan nomor WhatsApp wajib diisi."); return; }
     setLoading(true); setErr("");
     const res = await callServer("request-access", { ...form, asal:new URLSearchParams(window.location.search).get("dari")||"" });
     setLoading(false);
@@ -2684,7 +2684,7 @@ function FormMintaAkses({ onBack }) {
         <div className="login-sub">Pendaftaran pertama dapat {FREE_TOKENS} token gratis, cukup untuk {FREE_TOKENS} surat. Berikutnya {rupiah(TOKEN_PRICE)} per token. Kode akses dikirim lewat WhatsApp atau email setelah disetujui.</div>
         <input className="login-inp" name="nama" placeholder="Nama lengkap *" value={form.nama} onChange={fc}/>
         <input className="login-inp" name="email" placeholder="Alamat email *" value={form.email} onChange={fc} type="email"/>
-        <input className="login-inp" name="whatsapp" placeholder="Nomor WhatsApp" value={form.whatsapp} onChange={fc}/>
+        <input className="login-inp" name="whatsapp" placeholder="Nomor WhatsApp *" value={form.whatsapp} onChange={fc} type="tel" inputMode="tel"/>
         <input className="login-inp" name="company" placeholder="Nama perusahaan/instansi" value={form.company} onChange={fc}/>
         <select className="login-inp" name="tujuan" value={form.tujuan} onChange={fc}>
           <option value="personal">Untuk keperluan pribadi</option>
