@@ -783,15 +783,63 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .rv-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding-top:16px;border-top:1px solid rgba(173,126,40,.18);font-size:13px;color:#766E65;}
 .rv-foot-b{display:flex;gap:8px;flex-wrap:wrap;}
 .rv-share{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;background:#17130E;color:#F1C761;border:none;font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;cursor:pointer;}
-.rv-opening{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;background:radial-gradient(circle at 50% 30%,rgba(223,174,75,.14),transparent 45%),#FBF8F2;}
-.rv-opening-ph{width:132px;height:132px;border-radius:50%;overflow:hidden;border:3px solid #D7A33C;box-shadow:0 0 0 8px rgba(215,163,60,.14),0 18px 40px rgba(39,28,12,.2);margin-bottom:24px;animation:rvPulse 1.6s ease-in-out infinite;}
-.rv-opening-ph img{width:100%;height:100%;object-fit:cover;display:block;}
-.rv-opening-t{font-family:'Playfair Display',serif;font-size:28px;color:#17130E;}
-.rv-opening-s{font-size:15px;color:#766E65;margin-top:8px;}
+/* Amplop surat: depan (alamat) -> berbalik -> penutup terbuka -> surat keluar */
+.lt-scene{display:flex;flex-direction:column;align-items:center;padding:26px 0 78px;perspective:1600px;animation:rvIn .4s ease-out both;}
+.lt-float{width:min(100%,560px);animation:ltFloat 4s ease-in-out infinite;}
+.lt-btn{display:block;width:100%;padding:0;border:none;background:none;cursor:pointer;color:inherit;font-family:'Outfit',sans-serif;-webkit-tap-highlight-color:transparent;}
+.lt-btn:focus-visible{outline:3px solid #D7A33C;outline-offset:10px;border-radius:16px;}
+.lt-card{position:relative;display:block;width:100%;aspect-ratio:8/5;transform-style:preserve-3d;transition:transform .25s ease;}
+.lt-btn:hover .lt-card{transform:rotateX(4deg) rotateY(-5deg);}
+.lt-face{position:absolute;inset:0;display:block;border-radius:14px;-webkit-backface-visibility:hidden;backface-visibility:hidden;}
+.lt-front{overflow:hidden;padding:9px;background:repeating-linear-gradient(135deg,#C9922F 0 14px,#FFF9EF 14px 24px,#18284A 24px 38px,#FFF9EF 38px 48px);box-shadow:0 24px 54px rgba(39,28,12,.24),0 3px 10px rgba(39,28,12,.12);}
+.lt-paper-in{position:relative;display:flex;flex-direction:column;justify-content:flex-end;height:100%;padding:26px 28px;border-radius:7px;text-align:left;background:linear-gradient(160deg,#FFFDF8,#F8EFDC);}
+.lt-brand{position:absolute;left:28px;top:24px;font-family:'Playfair Display','Cormorant Garamond',serif;font-size:17px;color:#18284A;}
+.lt-brand em{font-style:normal;color:#A87922;}
+.lt-stamp{position:absolute;right:22px;top:20px;width:92px;height:106px;padding:6px;background:#fff;border:2px dotted #CDBB95;box-shadow:0 3px 8px rgba(39,28,12,.14);transform:rotate(3deg);}
+.lt-stamp img{width:100%;height:100%;object-fit:cover;display:block;}
+.lt-to{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:calc(100% - 100px);font-family:'Playfair Display','Cormorant Garamond',serif;font-size:40px;line-height:1.12;color:#17130E;overflow-wrap:anywhere;}
+.lt-line{display:block;margin-top:8px;font-size:16px;color:#6B6257;}
+.lt-by{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px;font-size:21px;font-weight:600;line-height:1.25;color:#18284A;overflow-wrap:anywhere;}
+.lt-back{transform:rotateY(180deg);}
+.lt-back>span{position:absolute;display:block;}
+.lt-inside{inset:0;z-index:0;border-radius:14px;background:linear-gradient(180deg,#C9AE78,#E3CD9E);box-shadow:0 24px 54px rgba(39,28,12,.24);}
+.lt-letter{left:6%;right:6%;top:7%;height:86%;z-index:2;padding:7% 8%;border-radius:6px;text-align:left;background:#FFFDF8;box-shadow:0 4px 14px rgba(39,28,12,.18);}
+.lt-letter b{display:block;font-family:'Playfair Display','Cormorant Garamond',serif;font-size:24px;font-weight:500;color:#17130E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.lt-letter i{display:block;height:2px;margin-top:14px;border-radius:2px;background:#E9DDC4;}
+.lt-letter i:last-child{width:55%;}
+.lt-pocket{inset:0;z-index:3;border-radius:14px;background:linear-gradient(180deg,#F6E9CD,#ECD9B0);clip-path:polygon(0 0,50% 58%,100% 0,100% 100%,0 100%);}
+.lt-fold{inset:0;z-index:3;border-radius:14px;background:linear-gradient(180deg,#FBF2DE,#F1E1BD);clip-path:polygon(0 100%,50% 48%,100% 100%);}
+.lt-flap{left:0;right:0;top:0;height:62%;z-index:4;transform-origin:top;background:linear-gradient(180deg,#F4E4C2,#E6CE9C);clip-path:polygon(0 0,100% 0,50% 100%);}
+.lt-seal{left:50%;top:58%;z-index:5;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 35% 30%,#F1C761,#A87922);border:3px solid #C9922F;box-shadow:0 5px 14px rgba(80,52,8,.4);color:#17130E;font-size:22px;font-weight:700;line-height:66px;text-align:center;}
+.lt-seal img{width:100%;height:100%;object-fit:cover;display:block;background:#fff;}
+.lt-hint{margin-top:26px;font-size:15px;color:#6B6257;text-align:center;}
+.lt-scene.is-open .lt-float{animation:none;}
+.lt-scene.is-open .lt-btn{cursor:default;}
+.lt-scene.is-open .lt-hint{visibility:hidden;}
+.lt-scene.is-open .lt-card,.lt-scene.is-open .lt-btn:hover .lt-card{transition:none;animation:ltTurn .95s cubic-bezier(.45,.05,.25,1) forwards;}
+.lt-scene.is-open .lt-seal{animation:ltSeal .35s 1.05s ease-in forwards;}
+.lt-scene.is-open .lt-flap{animation:ltFlap .7s 1.3s ease-in-out forwards;}
+.lt-scene.is-open .lt-letter{animation:ltRise .95s 1.95s cubic-bezier(.2,.7,.2,1) forwards;}
+.rv-root.is-opening .rv-sender,.rv-root.is-opening .rv-panel{opacity:0;pointer-events:none;transition:opacity .35s;animation:none;}
+.rv-root.is-opening{overflow-x:hidden;}
+@keyframes ltFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+@keyframes ltTurn{from{transform:translateY(0) rotateY(0);}to{transform:translateY(24%) rotateY(180deg);}}
+@keyframes ltSeal{to{opacity:0;transform:scale(1.35);}}
+@keyframes ltFlap{0%{transform:scaleY(1);z-index:4;}50%{transform:scaleY(0);z-index:4;}51%{z-index:1;}100%{transform:scaleY(-1);z-index:1;}}
+@keyframes ltRise{to{transform:translateY(-40%);}}
 @keyframes rvIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
-@keyframes rvPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.04);}}
 @media(max-width:768px){
 .rv-page{padding:96px 16px 48px;gap:14px;}
+.lt-scene{padding:16px 0 50px;}
+.lt-paper-in{padding:16px 18px;}
+.lt-brand{left:18px;top:15px;font-size:15px;}
+.lt-stamp{right:13px;top:12px;width:62px;height:72px;padding:4px;}
+.lt-to{font-size:27px;max-width:calc(100% - 66px);}
+.lt-line{font-size:14px;margin-top:5px;}
+.lt-by{font-size:17px;}
+.lt-letter b{font-size:18px;}
+.lt-letter i{margin-top:10px;}
+.lt-seal{width:56px;height:56px;margin:-28px 0 0 -28px;font-size:18px;line-height:50px;}
 .rv-sender{padding:12px 14px;gap:12px;border-radius:18px;}
 .rv-av{width:44px;height:44px;font-size:15px;}
 .rv-sname{font-size:18px;}
@@ -813,7 +861,7 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .rv-cd-l{font-size:10px;letter-spacing:1px;}
 .rv-msg{font-size:19px;}
 }
-@media(prefers-reduced-motion:reduce){.rv-sender,.rv-hero,.rv-panel,.rv-opening-ph{animation:none;}.rv-open,.rv-open:hover{transition:none;transform:none;}}
+@media(prefers-reduced-motion:reduce){.rv-sender,.rv-hero,.rv-panel,.lt-scene,.lt-float{animation:none;}.lt-btn:hover .lt-card{transform:none;}.lt-scene.is-open .lt-card,.lt-scene.is-open .lt-btn:hover .lt-card,.lt-scene.is-open .lt-seal,.lt-scene.is-open .lt-flap,.lt-scene.is-open .lt-letter{animation:none;}.rv-open,.rv-open:hover{transition:none;transform:none;}}
 .adm-hdr{background:#111827;border-bottom:1px solid #374151;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;position:sticky;top:0;z-index:99;}
 .adm-logo{display:flex;align-items:center;gap:8px;color:#D1D5DB;font-size:13px;font-weight:600;}
 .adm-logo img{width:34px;height:34px;object-fit:cover;border-radius:6px;}
@@ -1049,6 +1097,42 @@ function LinkModal({ capsule, onClose, onPreview, onNotif }) {
 }
 
 /* ═══════════════════ RECEIVER PAGE ═══════════════════ */
+// Lama animasi buka surat (ms); harus sama dengan akhir animasi .lt-letter di CSS.
+const LETTER_MS = 3300;
+const lessMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+function LetterEnvelope({ to, by, stamp, onStampError, seal, open, onOpen }) {
+  const ref = useRef();
+  useEffect(()=>{ if(open && ref.current) ref.current.scrollIntoView({ block:"center", behavior:lessMotion()?"auto":"smooth" }); },[open]);
+  return (
+    <div className={`lt-scene ${open?"is-open":""}`} ref={ref}>
+      <div className="lt-float">
+        <button type="button" className="lt-btn" onClick={onOpen} disabled={open} aria-label={`${to}, kamu dapat surat dari ${by}. Buka surat`}>
+          <span className="lt-card" aria-hidden="true">
+            <span className="lt-face lt-front">
+              <span className="lt-paper-in">
+                <span className="lt-brand">Capsule<em>Me</em></span>
+                <span className="lt-stamp"><img src={stamp} alt="" onError={onStampError}/></span>
+                <span className="lt-to">{to},</span>
+                <span className="lt-line">kamu dapat surat dari</span>
+                <span className="lt-by">{by}</span>
+              </span>
+            </span>
+            <span className="lt-face lt-back">
+              <span className="lt-inside"/>
+              <span className="lt-letter"><b>Untuk {to}</b><i/><i/><i/></span>
+              <span className="lt-pocket"/>
+              <span className="lt-fold"/>
+              <span className="lt-flap"/>
+              <span className="lt-seal">{seal ? <img src={seal} alt=""/> : initials(by)}</span>
+            </span>
+          </span>
+        </button>
+      </div>
+      <div className="lt-hint" aria-live="polite">{open ? "Membuka suratmu…" : "Ketuk surat untuk membukanya"}</div>
+    </div>
+  );
+}
+
 function ReceiverPage({ capsule, onBack }) {
   const [phase,setPhase]=useState(isReady(capsule.openAt)?"ready":"locked");
   const [cd,setCd]=useState(getCD(capsule.openAt));
@@ -1066,7 +1150,13 @@ function ReceiverPage({ capsule, onBack }) {
     },1000);
     return()=>clearInterval(t);
   },[capsule.openAt,phase]);
-  function doOpen(){ setPhase("opening"); setTimeout(()=>setPhase("opened"),2200); }
+  function doOpen(){ if(phase==="ready") setPhase("opening"); }
+  // Animasi surat selesai -> tampilkan isi pesan dari atas halaman.
+  useEffect(()=>{
+    if (phase!=="opening") return;
+    const t=setTimeout(()=>{ setPhase("opened"); window.scrollTo(0,0); }, lessMotion()?300:LETTER_MS);
+    return()=>clearTimeout(t);
+  },[phase]);
 
   const senderLabel = capsule.company || rtOf(capsule).label;
   // Foto hero mengikuti tema capsule; tema tanpa foto memakai foto kapsul CapsuleMe.
@@ -1074,16 +1164,12 @@ function ReceiverPage({ capsule, onBack }) {
   const senderAvatar = safeAvatar(capsule.avatar);
   const heroFallback = e => { if(!e.currentTarget.dataset.fb){ e.currentTarget.dataset.fb="1"; e.currentTarget.src=THEME_HERO_FALLBACK; } };
 
-  if (phase==="opening") return (
-    <div className="rv-opening">
-      <div className="rv-opening-ph"><img src={heroImg} alt="" onError={heroFallback}/></div>
-      <div className="rv-opening-t">Membuka capsulemu…</div>
-      <div className="rv-opening-s">Sebentar lagi, sesuatu istimewa menantimu.</div>
-    </div>
-  );
+  // Surat dari perusahaan memakai nama perusahaan; selain itu nama pengirim (company berisi hubungan, mis. "Sahabat").
+  const letterBy = (capsule.recipientType==="company" && capsule.company) || capsule.from;
+  const showLetter = phase==="ready" || phase==="opening";
 
   return (
-    <div className="rv-root" style={phase==="opened"?{background:theme.bg}:undefined}>
+    <div className={`rv-root ${phase==="opening"?"is-opening":""}`} style={phase==="opened"?{background:theme.bg}:undefined}>
       {phase==="opened" && <Particles emoji={theme.particle}/>}
       {showReport && <ReportModal onClose={()=>setShowReport(false)}/>}
       <div className="trust-bar">
@@ -1100,6 +1186,7 @@ function ReceiverPage({ capsule, onBack }) {
         </div>
 
         <div>
+          {showLetter ? <LetterEnvelope to={capsule.to} by={letterBy} stamp={heroImg} onStampError={heroFallback} seal={senderAvatar} open={phase==="opening"} onOpen={doOpen}/> :
           <section className={`rv-hero ${phase}`}>
             <img className="rv-hero-img" src={heroImg} alt="" onError={heroFallback} style={{objectPosition:THEME_FOCUS[capsule.theme]||"center"}}/>
             <div className="rv-hero-ov"/>
@@ -1109,18 +1196,13 @@ function ReceiverPage({ capsule, onBack }) {
                 <h1 className="rv-name">{capsule.to}</h1>
                 <p className="rv-sub"><strong>{capsule.from}</strong> menyimpan pesan istimewa untukmu. Sabar ya.</p>
               </>}
-              {phase==="ready" && <>
-                <div className="rv-eye">Capsulemu siap!</div>
-                <h1 className="rv-name">{capsule.to}</h1>
-                <p className="rv-sub"><strong>{capsule.from}</strong> punya pesan spesial untukmu!</p>
-              </>}
               {phase==="opened" && <>
                 <div className="rv-eye">Untuk</div>
                 <h1 className="rv-name">{capsule.to}</h1>
                 <span className="rv-tag">{theme.label}</span>
               </>}
             </div>
-          </section>
+          </section>}
 
           <div className="rv-panel">
             {phase==="locked" && <>
@@ -1129,7 +1211,7 @@ function ReceiverPage({ capsule, onBack }) {
               <div className="rv-safe"><DIcon name="shield" size={20}/><span><strong>Ini bukan spam.</strong> Pesan resmi via CapsuleMe. Tidak ada data yang diminta.</span></div>
               <button className="rv-report" onClick={()=>setShowReport(true)}><DIcon name="flag" size={16}/>Laporkan Konten</button>
             </>}
-            {phase==="ready" && <>
+            {showLetter && <>
               <button className="rv-open" onClick={doOpen}>Buka Capsule Sekarang <DIcon name="arrow" size={22} sw={2.2}/></button>
               <div className="rv-safe"><DIcon name="shield" size={20}/><span><strong>Aman 100%.</strong> Tidak ada data yang diminta.</span></div>
               <button className="rv-report" onClick={()=>setShowReport(true)}><DIcon name="flag" size={16}/>Laporkan Konten</button>
