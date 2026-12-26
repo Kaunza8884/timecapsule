@@ -11,6 +11,8 @@ Status: PRODUCTION (commit `21637b9`), PENDING CODEX REVIEW. SQL Bagian 1 dan 2 
 - Izin awal (untuk rollback penuh): anon dan authenticated punya ALL pada semua tabel public dan EXECUTE pada semua fungsi public; RLS aktif di semua tabel.
 - Teruji online: kode/sandi salah ditolak, panel owner tanpa sesi ditolak, capsule tak dikenal 404.
 - Belum teruji online: login kode asli, panel owner, kirim capsule, foto di Storage asli.
+- 2026-12-27: `sender-profile` (baru) menyimpan logo pengirim di `senders.avatar` (SQL `database/2026-12-27-logo-pengirim.sql`, sudah dijalankan). null = belum pernah dipasang, "" = dihapus. Nama pengirim dan perusahaan terisi dari akun. Uji fungsi 63/63. Login kode asli dan bantuan AI sudah berhasil dicoba owner online.
+- Untuk Codex: periksa validasi avatar, akses hanya lewat kode akses (siapa pun pemegang kode bisa mengganti logo akun itu), dan tidak ada pembatas percobaan kode.
 Berikutnya: uji owner, ganti 5 kode akses, review Codex, `ANTHROPIC_API_KEY` (opsional), domain sendiri, paket Supabase, lalu pindah ke Cloudflare. Situs Netlify tetap hidup sebagai pengalih link lama.
 
 ---

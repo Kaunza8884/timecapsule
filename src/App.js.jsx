@@ -131,6 +131,9 @@ const recipientPath = c => `/untuk/${slugOf(c)}`;
 const recipientLink = c => c.recipientUrl || `${window.location.origin}${recipientPath(c)}`;
 function readCapsules(){ try { return JSON.parse(localStorage.getItem("timecapsule_capsules")) || DEMO_CAPSULES; } catch { return DEMO_CAPSULES; } }
 function findCapsuleBySlug(slug){ return readCapsules().find(c=>slugOf(c)===slug) || null; }
+// Data akun pengirim yang sedang masuk. Kolom company bisa berisi "personal" untuk akun pribadi.
+function readSender(){ try { return JSON.parse(sessionStorage.getItem("capsuleme_sender")) || {}; } catch { return {}; } }
+const accountCompany = s => { const v=String(s.company||"").trim(); return /^(personal|pribadi|-)?$/i.test(v) ? "" : v; };
 // Hanya data URL gambar yang boleh dipakai sebagai logo/foto pengirim.
 const safeAvatar = a => (typeof a==="string" && /^data:image\/(png|jpeg|webp);base64,/.test(a)) ? a : "";
 // Kecilkan logo/foto pengirim jadi persegi 192px. Gambar yang jelas tidak persegi (logo lebar/tinggi) ditampilkan utuh, sisanya dipotong tengah.
@@ -1452,11 +1455,13 @@ function ReceiverPage({ capsule, onBack, onUnlock }) {
 
 /* ═══════════════════ CREATE FORM ═══════════════════ */
 function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCredits, avatar, avatarErr, onPickAvatar, onRemoveAvatar }) {
-  const [form,setForm]=useState({to:"",email:"",from:"",company:"",message:"",openAt:"",theme:"birthday",recipientType:"personal",msgMode:"tulis",envelope:"",teaser:""});
+  const [form,setForm]=useState(()=>({to:"",email:"",from:readSender().name||"",company:"",message:"",openAt:"",theme:"birthday",recipientType:"personal",msgMode:"tulis",envelope:"",teaser:""}));
   const [images,setImages]=useState([]); const [fileErr,setFileErr]=useState(""); const [selTpl,setSelTpl]=useState(null);
   const [sendErr,setSendErr]=useState(null); const [submitting,setSubmitting]=useState(false);
   const fileRef = useRef();
   const fc = e => setForm(f=>({...f,[e.target.name]:e.target.value}));
+  // Kolom company berisi nama perusahaan atau hubungan, jadi diisi ulang saat jenis penerima berpindah di antara keduanya.
+  const pickType = id => setForm(f=>({...f, recipientType:id, company:(id==="company")===(f.recipientType==="company") ? f.company : id==="company" ? accountCompany(readSender()) : ""}));
   const canSend = form.to && form.message && form.openAt && credits > 0;
   const tpls = TEMPLATES[form.theme] || [];
 
@@ -1534,7 +1539,7 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
       <div className="card">
         <div className="card-ttl">👥 Untuk siapa?</div><div className="card-sub">Pilih kategori penerima</div>
         <div className="rtype-grid">
-          {RECIPIENT_TYPES.map(r=><div key={r.id} className={`rtype-opt ${form.recipientType===r.id?"on":""}`} onClick={()=>setForm(f=>({...f,recipientType:r.id}))}><div className="rtype-ico">{r.icon}</div><div className="rtype-lbl">{r.label}</div><div className="rtype-desc">{r.desc}</div></div>)}
+          {RECIPIENT_TYPES.map(r=><div key={r.id} className={`rtype-opt ${form.recipientType===r.id?"on":""}`} onClick={()=>pickType(r.id)}><div className="rtype-ico">{r.icon}</div><div className="rtype-lbl">{r.label}</div><div className="rtype-desc">{r.desc}</div></div>)}
         </div>
       </div>
 
@@ -1542,7 +1547,7 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
         <div className="card-ttl">👤 Pengirim & Penerima</div><div className="card-sub">Isi data pengirim dan penerima</div>
         <div className="av-pick">
           <div className="av-pick-ph">{avatar ? <img src={avatar} alt=""/> : initials(form.from||"Pengirim")}</div>
-          <div className="av-pick-t"><strong>Logo atau foto pengirim</strong>Tampil di halaman penerima menggantikan inisial. Paling bagus gambar persegi.</div>
+          <div className="av-pick-t"><strong>Logo atau foto pengirim</strong>{avatar ? "Tersimpan di akunmu dan dipakai di setiap surat." : "Cukup dipasang sekali untuk semua surat. Paling bagus gambar persegi."}</div>
           <div className="av-pick-b">
             <button type="button" className="av-btn" onClick={onPickAvatar}>{avatar ? "Ganti" : "Pilih gambar"}</button>
             {avatar && <button type="button" className="av-btn-x" onClick={onRemoveAvatar}>Hapus</button>}
@@ -1782,10 +1787,34 @@ function SenderApp({ accessCode, onLogout }) {
     if (!file) return;
     const err=validateFile(file);
     if (err) { setAvatarErr(err); return; }
-    try { const url=await makeAvatar(file); localStorage.setItem(avatarKey,url); setAvatar(url); setAvatarErr(""); }
-    catch { setAvatarErr("Gambar tidak bisa dibaca. Coba file lain."); }
+    let url; try { url=await makeAvatar(file); } catch { setAvatarErr("Gambar tidak bisa dibaca. Coba file lain."); return; }
+    saveAvatar(url);
   }
-  function removeAvatar() { localStorage.removeItem(avatarKey); setAvatar(""); setAvatarErr(""); }
+  // Logo disimpan di akun; salinan di perangkat hanya supaya langsung tampil.
+  const avatarTouched = useRef(false);
+  function showAvatar(url) {
+    setAvatar(url);
+    try { url ? localStorage.setItem(avatarKey,url) : localStorage.removeItem(avatarKey); } catch {}
+  }
+  async function saveAvatar(url) {
+    avatarTouched.current=true; showAvatar(url); setAvatarErr("");
+    const res=await callServer("sender-profile",{ accessCode, avatar:url });
+    if (res.status!==200) setAvatarErr("Baru berubah di perangkat ini, belum tersimpan di akun. Coba lagi nanti.");
+  }
+  useEffect(()=>{
+    let on=true;
+    (async()=>{
+      const res=await callServer("sender-profile",{ accessCode });
+      if (!on || avatarTouched.current || res.status!==200) return;
+      if (res.data.avatar!==null) { showAvatar(safeAvatar(res.data.avatar)); return; }
+      // Akun belum punya logo: pindahkan logo yang sudah terpasang di perangkat ini.
+      const local=safeAvatar(localStorage.getItem(avatarKey));
+      if (local) callServer("sender-profile",{ accessCode, avatar:local });
+    })();
+    return ()=>{ on=false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[accessCode]);
+  function removeAvatar() { saveAvatar(""); }
   const pickAvatar = () => avatarRef.current && avatarRef.current.click();
   const senderName = sender.name || "Pengirim";
   const tokenSisa = sender.sisa ?? 0;
