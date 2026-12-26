@@ -5,14 +5,13 @@ Entri terbaru di atas.
 
 ---
 
-## LANJUTKAN DARI SINI (per 2026-12-26)
-Semua pekerjaan entri 2026-12-26 BELUM di-commit dan BELUM di-deploy. Menunggu persetujuan owner.
-1. Owner mengganti `ADMIN_PASSWORD` di Netlify (sandi lama lupa) dan login ke Supabase.
-2. Commit + push (tanpa `src/App.js`, `AUDIT-CAPSULEME.md`, `review-telegram-2026-12-16/`), tunggu deploy.
-3. Jalankan `database/2026-12-26-tutup-akses-publik.sql` Bagian 1, uji login pengirim online, lalu Bagian 2.
-4. Verifikasi anon tidak bisa lagi membaca `senders`; uji panel owner, kirim capsule, dan unggah foto di Supabase asli.
-5. Ganti 5 kode akses pengirim. Pasang `ANTHROPIC_API_KEY` (bisa menyusul).
-Berikutnya: tab Capsule owner tanpa isi pesan, sambungkan Laporkan Konten.
+## LANJUTKAN DARI SINI (per 2026-12-26, setelah rilis)
+Status: PRODUCTION (commit `21637b9`), PENDING CODEX REVIEW. SQL Bagian 1 dan 2 sudah dijalankan di Supabase.
+- Sebelum: anon membaca `senders` 5 baris, `access_codes` 1 baris. Sesudah: enam tabel yang dicek dan `check_sender_code` membalas 401 untuk anon.
+- Izin awal (untuk rollback penuh): anon dan authenticated punya ALL pada semua tabel public dan EXECUTE pada semua fungsi public; RLS aktif di semua tabel.
+- Teruji online: kode/sandi salah ditolak, panel owner tanpa sesi ditolak, capsule tak dikenal 404.
+- Belum teruji online: login kode asli, panel owner, kirim capsule, foto di Storage asli.
+Berikutnya: uji owner, ganti 5 kode akses, review Codex, `ANTHROPIC_API_KEY` (opsional), domain sendiri, paket Supabase, lalu pindah ke Cloudflare. Situs Netlify tetap hidup sebagai pengalih link lama.
 
 ---
 
@@ -34,7 +33,7 @@ Berikutnya: tab Capsule owner tanpa isi pesan, sambungkan Laporkan Konten.
 - `create-capsule`/`get-capsule`: kolom opsional `envelope` (whitelist, bawaan `klasik`); kolom opsional yang belum ada dilepas satu per satu.
 - Isi pesan ditahan server: `get-capsule` mengembalikan `locked`, `now`, `teaser`, `peek` (jumlah kata/foto), tanpa `message` dan URL foto sebelum `open_at`. Klien memakai jam server dan meminta ulang tiap 3 detik saat hitung mundur habis.
 - Halaman tunggu: amplop tersegel, hitung hari, kemajuan, petunjuk pengirim (kolom opsional `teaser`, maks. 140 huruf), pengingat kalender (Google/ICS).
-- `generate-message` (baru): bantuan tulis AI lewat server (`@anthropic-ai/sdk`, `claude-opus-5-6`), butuh `ANTHROPIC_API_KEY`; hanya untuk kode akses aktif; batas 20/hari per pengirim di memori (best effort, bukan batas biaya).
+- `generate-message` (baru): bantuan tulis AI lewat server (`@anthropic-ai/sdk`, `claude-haiku-5-5`), butuh `ANTHROPIC_API_KEY`; hanya untuk kode akses aktif; batas 5/hari (WIB) per pengirim di memori (best effort, bukan batas biaya).
 - Galat unggah foto dan AI memakai sebab + kode; kotak sukses mengajak pengirim membagikan link sendiri.
 - SQL: `database/2026-12-26-tutup-akses-publik.sql` (kolom `envelope`, `teaser`). Bagian 2 dijalankan SETELAH deploy. Rollback ada di berkas.
 
