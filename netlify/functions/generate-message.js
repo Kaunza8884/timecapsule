@@ -48,6 +48,8 @@ exports.handler = async (event) => {
     // Hanya pengirim dengan kode aktif, supaya orang luar tidak memakai kuota AI.
     const sender = await rpc("check_sender_code", { p_code: String(payload.accessCode || "").trim().toUpperCase() });
     if (!sender || !sender.ok) return json(401, { error: "Sesi pengirim tidak berlaku. Keluar lalu masuk lagi.", code: "AI-AKSES" });
+    // Biaya AI ditutup oleh harga token, jadi pengirim tanpa token tidak bisa memakainya.
+    if (!(Number(sender.sisa) > 0)) return json(402, { error: "Token habis. Tambah token dulu untuk memakai bantuan AI.", code: "AI-TOKEN" });
     const quota = takeQuota(sender.id);
     if (!quota) return json(429, { error: `Batas bantuan AI hari ini (${DAILY_LIMIT} kali) sudah tercapai. Coba lagi besok, atau tulis sendiri.`, code: "AI-BATAS" });
     refund = quota;

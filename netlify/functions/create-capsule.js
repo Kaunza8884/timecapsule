@@ -96,7 +96,7 @@ exports.handler = async (event) => {
     return json(401, { error: (check && check.error) || "Kode akses pengirim salah" });
   }
   if ((Number(check.sisa) || 0) < recipients.length) {
-    return json(402, { error: "Token habis. Ajukan tambah token ke admin.", credits: check.sisa, sisa: check.sisa, total: check.total, used: check.used, needed: recipients.length });
+    return json(402, { error: "Token tidak cukup. Tambah token Rp 1.000 per surat, hubungi admin CapsuleMe.", credits: check.sisa, sisa: check.sisa, total: check.total, used: check.used, needed: recipients.length });
   }
 
   // Logo/foto pengirim: hanya data URL gambar kecil yang diterima.

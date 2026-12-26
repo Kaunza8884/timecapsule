@@ -23,7 +23,7 @@ exports.handler = async (event) => {
           email,
           whatsapp: text(payload.whatsapp, 40),
           company: text(payload.company, 160) || text(payload.tujuan, 40),
-          catatan: text(payload.catatan, 1000),
+          catatan: (payload.asal === "surat" ? "[Dari penerima surat] " : "") + text(payload.catatan, 1000),
           status: "pending",
           credits: 0,
         }),

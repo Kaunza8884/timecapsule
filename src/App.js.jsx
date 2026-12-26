@@ -24,6 +24,10 @@ const THEMES = [
 ];
 const PICK_THEMES = THEMES.filter(t=>!t.retired);
 
+// Aturan token: jatah gratis saat pendaftaran pertama, setelah itu berbayar.
+const FREE_TOKENS = 5;
+const TOKEN_PRICE = 1000;
+const rupiah = n => `Rp ${Number(n||0).toLocaleString("id-ID")}`;
 const RECIPIENT_TYPES = [
   { id:"company",  label:"Karyawan / Tim",  icon:"🏢", desc:"HRD ke karyawan" },
   { id:"customer", label:"Customer",         icon:"🛍️", desc:"Pelanggan, klien" },
@@ -140,7 +144,7 @@ function readCapsules(){ try { return JSON.parse(localStorage.getItem("timecapsu
 function findCapsuleBySlug(slug){ return readCapsules().find(c=>slugOf(c)===slug) || null; }
 // Data akun pengirim yang sedang masuk. Kolom company bisa berisi "personal" untuk akun pribadi.
 function readSender(){ try { return JSON.parse(sessionStorage.getItem("capsuleme_sender")) || {}; } catch { return {}; } }
-const accountCompany = s => { const v=String(s.company||"").trim(); return /^(personal|pribadi|-)?$/i.test(v) ? "" : v; };
+const accountCompany = s => { const v=String(s.company||"").trim(); return /^(personal|pribadi|perusahaan|-)?$/i.test(v) ? "" : v; };
 // Hanya data URL gambar yang boleh dipakai sebagai logo/foto pengirim.
 const safeAvatar = a => (typeof a==="string" && /^data:image\/(png|jpeg|webp);base64,/.test(a)) ? a : "";
 // Kecilkan logo/foto pengirim jadi persegi 192px. Gambar yang jelas tidak persegi (logo lebar/tinggi) ditampilkan utuh, sisanya dipotong tengah.
@@ -471,6 +475,7 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 
 .price-sec{padding:52px 20px;background:#F7F4EF;}
 .price-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:700px;margin:0 auto;}
+.price-grid.two{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));max-width:560px;}
 .price-card{background:#fff;border-radius:14px;padding:24px 18px;border:2px solid rgba(0,0,0,.08);text-align:center;position:relative;box-shadow:0 3px 14px rgba(0,0,0,.06);}
 .price-card.pop{border-color:#C9A84C;transform:scale(1.03);}
 .pop-badge{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:#C9A84C;color:#0F0E0C;font-size:9px;font-weight:700;padding:3px 12px;border-radius:20px;white-space:nowrap;}
@@ -953,6 +958,31 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .mod-sub2{font-size:10px;color:#6B7280;}
 .btn-ok{padding:5px 12px;border-radius:6px;border:none;background:#064e3b;color:#6EE7B7;font-size:10px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;}
 .btn-del{padding:5px 12px;border-radius:6px;border:none;background:#450a0a;color:#FCA5A5;font-size:10px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;}
+.fb,.rv-join{padding:22px;border-radius:18px;background:#FFFDF8;border:1px solid rgba(173,126,40,.22);color:#2B241C;font-family:'Outfit',sans-serif;}
+.fb-t{margin:0;font-family:'Playfair Display',serif;font-size:21px;font-weight:500;line-height:1.3;}
+.fb-p{margin:8px 0 14px;font-size:14px;line-height:1.6;color:#6B6258;}
+.fb-stars{display:flex;flex-wrap:wrap;align-items:center;margin:8px 0 0 -6px;padding:0;border:0;min-width:0;}
+.fb-stars legend{padding:0 0 4px 6px;font-size:14px;color:#6B6258;}
+.fb-stars label{position:relative;display:flex;align-items:center;justify-content:center;width:46px;height:46px;margin:0;border-radius:10px;font-size:34px;line-height:1;letter-spacing:0;color:#D9D0C0;cursor:pointer;}
+.fb-stars label.on{color:#C98A1B;}
+.fb-stars input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;}
+.fb-stars label:focus-within{outline:2px solid #8A5A0A;outline-offset:-2px;}
+.fb-word{padding-left:8px;font-size:14px;font-weight:600;color:#7A5310;}
+.fb-q{display:block;margin:16px 0 0;font-size:15px;font-weight:500;line-height:1.5;text-transform:none;letter-spacing:0;color:#2B241C;}
+.fb-q textarea{display:block;width:100%;margin-top:8px;padding:12px;border:1px solid #CFC2AB;border-radius:12px;background:#fff;color:#2B241C;font:400 16px/1.5 'Outfit',sans-serif;resize:vertical;}
+.fb-ok{display:flex;align-items:center;gap:10px;min-height:44px;margin:8px 0;font-size:14px;font-weight:400;text-transform:none;letter-spacing:0;color:#4A4238;cursor:pointer;}
+.fb-ok input{flex-shrink:0;width:20px;height:20px;margin:0;accent-color:#8A5A0A;}
+.fb-send{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;padding:0 18px;border:0;border-radius:12px;background:#17130E;color:#F6D48A;font:600 15px 'Outfit',sans-serif;text-decoration:none;cursor:pointer;}
+.fb-send:disabled{opacity:.6;}
+.fb-edit{min-height:44px;padding:0;border:0;background:none;font:600 14px 'Outfit',sans-serif;color:#7A5310;text-decoration:underline;cursor:pointer;}
+.fb-err{margin:12px 0 0;font-size:14px;color:#A32018;}
+.rv-after{display:grid;gap:14px;margin:18px 32px 32px;}
+@media(max-width:700px){.rv-after{margin:14px 10px 28px;}}
+.own-sum{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;}
+.own-score{margin:4px 0;font-size:26px;font-weight:600;color:#F9FAFB;}
+.own-score span,.own-stars{color:#F1C761;}
+.own-stars{font-size:18px;letter-spacing:2px;}
+.own-stars i{font-style:normal;color:#4B5563;}
 .own-root{min-height:100vh;background:#0B1120;}
 .own-root .adm-logout{min-height:36px;font-size:13px;color:#D1D5DB;}
 @media(max-width:700px){.own-root .adm-hdr{height:auto;flex-wrap:wrap;gap:6px 10px;padding:8px 14px 0;}.own-root .nav{order:3;flex-basis:100%;flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;scrollbar-width:none;}.own-root .nb{min-height:40px;font-size:13px;}}
@@ -969,6 +999,7 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .own-tag{flex-shrink:0;padding:3px 10px;border-radius:20px;font-size:12px;background:#374151;color:#D1D5DB;}
 .own-tag.on{background:#064E3B;color:#6EE7B7;}
 .own-q{margin:8px 0;padding:8px 12px;border-radius:8px;background:#111827;font-size:13px;line-height:1.5;overflow-wrap:anywhere;}
+.own-warn{margin-top:10px;padding:10px 12px;border-radius:8px;border:1px solid #92701F;color:#FCD34D;font-size:13px;line-height:1.5;}
 .own-tok{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;font-size:14px;}
 .own-tok b{color:#F1C761;}
 .own-act{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;}
@@ -1062,6 +1093,54 @@ function AIBox({ theme, recipientType, to, from, onUse }) {
         </div>
       )}
     </div>
+  );
+}
+
+/* ═══════════════════ PENILAIAN ═══════════════════ */
+const STAR_WORDS = ["","Kurang berkenan","Masih perlu dibenahi","Cukup baik","Suka","Suka sekali"];
+// identity: { slug } untuk penerima, { accessCode } untuk pengirim.
+function FeedbackCard({ identity, title, question, doneText }) {
+  const [rating,setRating]=useState(0);
+  const [wish,setWish]=useState("");
+  const [allowPublic,setAllowPublic]=useState(false);
+  const [state,setState]=useState("idle"); // idle | busy | done
+  const [err,setErr]=useState("");
+  async function submit(e) {
+    e.preventDefault();
+    if (!rating || state==="busy") return;
+    setState("busy"); setErr("");
+    const res=await callServer("submit-feedback",{ ...identity, rating, wish, allowPublic });
+    if (res.status===200) setState("done"); else { setErr(serverError(res)); setState("idle"); }
+  }
+  if (state==="done") return (
+    <section className="fb" role="status">
+      <h2 className="fb-t">Terima kasih, sudah kami terima</h2>
+      <p className="fb-p">{doneText}</p>
+      <button type="button" className="fb-edit" onClick={()=>setState("idle")}>Ubah penilaian</button>
+    </section>
+  );
+  return (
+    <form className="fb" onSubmit={submit}>
+      <h2 className="fb-t">{title}</h2>
+      <fieldset className="fb-stars">
+        <legend>Beri bintang untuk CapsuleMe</legend>
+        {[1,2,3,4,5].map(n=>(
+          <label key={n} className={n<=rating?"on":""}>
+            <input type="radio" name="fb-rating" value={n} checked={rating===n} onChange={()=>setRating(n)} aria-label={`${n} bintang, ${STAR_WORDS[n]}`}/>
+            <span aria-hidden="true">★</span>
+          </label>
+        ))}
+        <span className="fb-word" aria-hidden="true">{STAR_WORDS[rating]}</span>
+      </fieldset>
+      {rating>0 && <>
+        <label className="fb-q">{question}
+          <textarea value={wish} onChange={e=>setWish(e.target.value)} maxLength={600} rows={3} placeholder="Boleh dikosongkan"/>
+        </label>
+        <label className="fb-ok"><input type="checkbox" checked={allowPublic} onChange={e=>setAllowPublic(e.target.checked)}/>Boleh ditampilkan ke publik dengan nama depanku</label>
+        <button className="fb-send" disabled={state==="busy"}>{state==="busy"?"Mengirim…":"Kirim penilaian"}</button>
+      </>}
+      {err && <p className="fb-err" role="alert">{err}</p>}
+    </form>
   );
 }
 
@@ -1356,6 +1435,7 @@ function LetterEnvelope({ style, to, by, stamp, onStampError, seal, open, onOpen
   );
 }
 
+const SERVER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function ReceiverPage({ capsule, onBack, onUnlock }) {
   // Hitung mundur mengikuti jam server (clockOffset), bukan jam perangkat penerima.
   const opensAt = new Date(new Date(capsule.openAt).getTime()-(capsule.clockOffset||0)).toISOString();
@@ -1454,6 +1534,14 @@ function ReceiverPage({ capsule, onBack, onUnlock }) {
               </div>
             </>}
           </div>
+          {phase==="opened" && <div className="rv-after">
+            {SERVER_ID.test(capsule.slug||"") && <FeedbackCard identity={{ slug:capsule.slug }} title="Bagaimana rasanya menerima surat ini?" question="Kalau CapsuleMe bisa mewujudkan satu hal untukmu, apa itu?" doneText="Setiap harapan kami baca untuk menentukan apa yang dibuat berikutnya."/>}
+            <section className="rv-join">
+              <h2 className="fb-t">Mau mengirim surat seperti ini?</h2>
+              <p className="fb-p">Tulis untuk orang yang kamu sayangi, lalu tentukan sendiri kapan suratnya terbuka.</p>
+              <a className="fb-send" href="/daftar?dari=surat">Daftar jadi pengirim</a>
+            </section>
+          </div>}
         </div>
       </div>
     </div>
@@ -1541,7 +1629,7 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
   return (
       <div className="wrap">
         <div className="pg-title">Buat Capsule Baru</div>
-        <div className="pg-sub">Tulis pesan yang akan dikenang selamanya · Sisa kredit: {credits}</div>
+        <div className="pg-sub">Tulis pesan yang akan dikenang selamanya · Sisa token: {credits}</div>
 
       <div className="card">
         <div className="card-ttl">👥 Untuk siapa?</div><div className="card-sub">Pilih kategori penerima</div>
@@ -1621,7 +1709,8 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
         {form.openAt && <div className="dt-box">🔒 Terkunci hingga {fmtLong(form.openAt)}</div>}
       </div>
 
-      <button className="btn-main" onClick={()=>send()} disabled={!canSend || submitting}>{submitting ? "Menyimpan..." : credits > 0 ? `📦 Kirim Capsule ${themeOf(form).emoji}` : "Kredit habis - hubungi admin"}</button>
+      <button className="btn-main" onClick={()=>send()} disabled={!canSend || submitting}>{submitting ? "Menyimpan..." : credits > 0 ? `📦 Kirim Capsule ${themeOf(form).emoji}` : "Token habis"}</button>
+      {credits<=0 && <div className="fg-note" role="status">Tokenmu sudah habis. Tambah token {rupiah(TOKEN_PRICE)} per surat, hubungi admin CapsuleMe.</div>}
       {sendErr && <div className="send-err" role="alert">
         <strong>{sendErr.title}</strong>
         {sendErr.reason && <p>{sendErr.reason}</p>}
@@ -1679,21 +1768,19 @@ function AboutPage({ onStart }) {
 
       <div className="price-sec">
         <div className="sec-lbl">Harga</div>
-        <div className="sec-ttl">Mulai Gratis, Tumbuh Bersama</div>
-        <div className="sec-sub" style={{marginBottom:32}}>Pilih paket yang sesuai kebutuhanmu.</div>
-        <div className="price-grid">
+        <div className="sec-ttl">Mulai Gratis, Bayar Sesuai Pakai</div>
+        <div className="sec-sub" style={{marginBottom:32}}>1 token untuk 1 surat ke 1 penerima. Tanpa langganan.</div>
+        <div className="price-grid two">
           {[
-            {name:"Free",amt:"Gratis",per:"Selamanya",feats:["3 capsule/bulan","Teks saja","Template dasar","Email notifikasi"],pop:false},
-            {name:"Personal Pro",amt:"Rp 29rb",per:"per bulan",feats:["Unlimited capsule","Teks + Gambar","Semua template & tema","AI Generate pesan","Email & WA notifikasi","Link personal"],pop:true},
-            {name:"Business",amt:"Rp 199rb",per:"per bulan",feats:["Unlimited untuk tim","Kirim massal (CSV)","Branding perusahaan","Dashboard analytics","Prioritas dukungan"],pop:false},
+            {name:"Pendaftaran pertama",amt:"Gratis",per:`${FREE_TOKENS} token`,feats:["Semua tema dan amplop","Teks dan foto","Bantuan AI menulis pesan","Logo atau foto pengirim"],pop:false},
+            {name:"Tambah token",amt:rupiah(TOKEN_PRICE),per:"per token",feats:["Fitur sama lengkapnya","Beli sesuai kebutuhan","Untuk pribadi dan perusahaan","Ditambahkan oleh admin"],pop:true},
           ].map((p,i)=>(
             <div key={i} className={`price-card ${p.pop?"pop":""}`}>
-              {p.pop && <div className="pop-badge">⭐ Paling Populer</div>}
               <div className="price-name">{p.name}</div>
               <div className="price-amt">{p.amt}</div>
               <div className="price-per">{p.per}</div>
               <div className="price-feats">{p.feats.map((f,j)=><div key={j} className="price-feat"><span style={{color:"#16A34A",fontWeight:700}}>✓</span>{f}</div>)}</div>
-              <button className="btn-main" style={{background:p.pop?"#C9A84C":"#0F0E0C",color:p.pop?"#0F0E0C":"#C9A84C"}} onClick={onStart}>{p.pop?"Mulai Sekarang →":"Pilih Paket"}</button>
+              <button className="btn-main" style={{background:p.pop?"#C9A84C":"#0F0E0C",color:p.pop?"#0F0E0C":"#C9A84C"}} onClick={onStart}>Buat Capsule</button>
             </div>
           ))}
         </div>
@@ -2048,6 +2135,7 @@ function SenderApp({ accessCode, onLogout }) {
                     ))}
                   </div>
                 </div>
+                <FeedbackCard identity={{ accessCode }} title="Bagaimana pengalamanmu mengirim surat?" question="Apa yang kamu ingin CapsuleMe bisa lakukan untukmu?" doneText="Setiap harapan kami baca untuk menentukan apa yang dibuat berikutnya."/>
               </div>
             </div>
           </div>
@@ -2215,7 +2303,10 @@ function OwnerSenders({ token, onExpired, onPending }) {
     if (d) { setList(l=>l.map(x=>x.id===s.id?d.sender:x)); setNote(done(d.sender)); }
     setBusy("");
   };
-  const amountOf = s => amount[s.id] ?? 10;
+  const amountOf = s => amount[s.id] ?? (s.status==="approved" ? 10 : FREE_TOKENS);
+  // Jatah gratis hanya untuk pendaftaran pertama: tandai kontak yang sudah pernah disetujui.
+  const isRepeat = s => (list||[]).some(o=>o.id!==s.id && o.status==="approved" && ((s.email && String(o.email||"").toLowerCase()===s.email.toLowerCase()) || (waNumber(s.whatsapp) && waNumber(o.whatsapp)===waNumber(s.whatsapp))));
+  const repeatNote = s => s.status!=="approved" && isRepeat(s) && <div className="own-warn">Kontak ini sudah punya akun, jadi jatah gratisnya sudah terpakai. Tambah token di akun lamanya saja.</div>;
   const pickAmount = (s, label) => (
     <label className="own-amt">{label}
       <input type="number" min="1" max="1000" list="own-tokens" inputMode="numeric" value={amountOf(s)} onChange={e=>setAmount(a=>({...a,[s.id]:e.target.value===""?"":Math.floor(Number(e.target.value))}))}/>
@@ -2244,6 +2335,7 @@ function OwnerSenders({ token, onExpired, onPending }) {
           <div className="own-d">{s.company||"Tanpa perusahaan"} · {contact(s)}</div>
           {s.catatan && <div className="own-q">{s.catatan}</div>}
           <div className="own-d">Diajukan {fmtDate(s.created_at)}</div>
+          {repeatNote(s)}
           <div className="own-act">
             {pickAmount(s,"Token")}
             <button className="own-b gold" disabled={!!busy||!validAmount(s)} onClick={()=>act(s,{ action:"approve", tokens:amountOf(s) },x=>`${x.name} disetujui dengan ${x.credits} token. Kode: ${x.access_code}. Kirim kodenya lewat tombol WhatsApp di bawah.`)}>{busy===s.id?"Memproses…":"Setujui"}</button>
@@ -2262,8 +2354,10 @@ function OwnerSenders({ token, onExpired, onPending }) {
             <div className="own-row"><div className="own-n">{s.name}</div><span className={`own-tag ${active?"on":""}`}>{ok?(active?"Aktif":"Nonaktif"):"Ditolak"}</span></div>
             <div className="own-d">{s.company||"Tanpa perusahaan"} · {contact(s)}</div>
             {ok && <div className="own-tok"><span>Kode <b>{s.access_code}</b></span><span>Sisa <b>{(s.credits||0)-(s.credits_used||0)}</b> dari {s.credits||0} token</span></div>}
+            {repeatNote(s)}
             <div className="own-act">
               {pickAmount(s,ok?"Tambah":"Token")}
+              {ok && validAmount(s) && <span className="own-d">Tagihan {rupiah(amountOf(s)*TOKEN_PRICE)}</span>}
               {ok ? <>
                 <button className="own-b gold" disabled={!!busy||!validAmount(s)} onClick={()=>act(s,{ action:"add_tokens", tokens:amountOf(s) },x=>`Token ${x.name} ditambah ${amountOf(s)}. Sisa sekarang ${x.credits-(x.credits_used||0)}.`)}>{busy===s.id?"Memproses…":"Tambah token"}</button>
                 {active && <a className="own-b wa" href={senderCodeLink(s)} target="_blank" rel="noopener noreferrer">Kirim kode via WhatsApp</a>}
@@ -2277,6 +2371,46 @@ function OwnerSenders({ token, onExpired, onPending }) {
   );
 }
 
+function OwnerFeedback({ token, onExpired }) {
+  const [data,setData]=useState(null);
+  const [err,setErr]=useState("");
+  const [who,setWho]=useState("semua");
+  const load = async () => {
+    setErr("");
+    const res=await callServer("admin-feedback",{},token);
+    if (res.status===401) { onExpired(); return; }
+    if (res.status!==200) { setErr(serverError(res)); return; }
+    setData(res.data);
+  };
+  useEffect(()=>{ load(); },[]); // eslint-disable-line react-hooks/exhaustive-deps
+  const items=(data?.items||[]).filter(i=>who==="semua"||i.role===who);
+  return (
+    <div className="wrap own">
+      <div className="own-head">
+        <div><div className="pg-title" style={{color:"#F9FAFB"}}>Penilaian</div><div className="own-sub">Kepuasan dan harapan dari penerima dan pengirim</div></div>
+        <button className="own-b" onClick={load}>Muat ulang</button>
+      </div>
+      {err && <div className="own-msg bad" role="alert">{err}</div>}
+      {data && <>
+        <div className="own-sum">
+          {["penerima","pengirim"].map(r=>{ const s=data.summary[r]; return (
+            <div key={r} className="own-card"><div className="own-d">Menurut {r}</div><div className="own-score">{s.count ? <>{s.average.toFixed(1).replace(".",",")} <span aria-hidden="true">★</span></> : "Belum ada"}</div><div className="own-d">{s.count} penilaian</div></div>
+          ); })}
+        </div>
+        <div className="own-act" role="group" aria-label="Saring penilaian">{["semua","penerima","pengirim"].map(r=><button key={r} className={`own-b ${who===r?"gold":""}`} aria-pressed={who===r} onClick={()=>setWho(r)}>{r[0].toUpperCase()+r.slice(1)}</button>)}</div>
+        <h2 className="own-h">Yang mereka sampaikan</h2>
+        {items.length===0 && <div className="own-empty">Belum ada penilaian. Penerima bisa menilai setelah membuka surat, pengirim dari Beranda.</div>}
+        {items.map(i=>(
+          <div key={i.id} className="own-card">
+            <div className="own-row"><div className="own-stars" role="img" aria-label={`${i.rating} dari 5 bintang`}>{"★".repeat(i.rating)}<i>{"★".repeat(5-i.rating)}</i></div><span className={`own-tag ${i.allowPublic?"on":""}`}>{i.allowPublic?"Boleh ditampilkan":"Untuk owner saja"}</span></div>
+            {i.wish && <div className="own-q">{i.wish}</div>}
+            <div className="own-d">{i.role==="pengirim"?"Pengirim":"Penerima"}{i.name?` · ${i.name}`:""} · {fmtDate(i.createdAt)}</div>
+          </div>
+        ))}
+      </>}
+    </div>
+  );
+}
 function AdminPanel({ token, onLogout }) {
   const [tab,setTab]=useState("senders");
   const [pendingCount,setPendingCount]=useState(0);
@@ -2291,6 +2425,7 @@ function AdminPanel({ token, onLogout }) {
         <div className="adm-logo"><img src="/capsuleme-logo.png" alt="CapsuleMe"/><span>CapsuleMe Admin</span></div>
         <nav className="nav">
           <button className={`nb nb-adm ${tab==="senders"?"on":""}`} onClick={()=>setTab("senders")}>Pengirim{pendingCount>0&&<span className="npill">{pendingCount}</span>}</button>
+          <button className={`nb nb-adm ${tab==="feedback"?"on":""}`} onClick={()=>setTab("feedback")}>Penilaian</button>
           <button className={`nb nb-adm ${tab==="dashboard"?"on":""}`} onClick={()=>setTab("dashboard")}>Dashboard</button>
           <button className={`nb nb-adm ${tab==="capsules"?"on":""}`} onClick={()=>setTab("capsules")}>Capsule</button>
           <button className={`nb nb-adm ${tab==="mod"?"on":""}`} onClick={()=>setTab("mod")}>🛡️ Moderasi{reports.length>0&&<span className="npill">{reports.length}</span>}</button>
@@ -2302,7 +2437,8 @@ function AdminPanel({ token, onLogout }) {
       </header>
 
       {tab==="senders" && <OwnerSenders token={token} onExpired={onLogout} onPending={setPendingCount}/>}
-      {tab!=="senders" && <div className="own-demo">Bagian ini masih menampilkan data contoh, belum data asli.</div>}
+      {tab==="feedback" && <OwnerFeedback token={token} onExpired={onLogout}/>}
+      {tab!=="senders" && tab!=="feedback" && <div className="own-demo">Bagian ini masih menampilkan data contoh, belum data asli.</div>}
 
       {tab==="dashboard" && (
         <div className="wrap">
@@ -2424,7 +2560,7 @@ function SenderAccessGate({ onLogin }) {
   const [err, setErr]               = useState("");
   const [showCode, setShowCode]     = useState(false);
   const [loading, setLoading]       = useState(false);
-  const [showDaftar, setShowDaftar] = useState(false);
+  const [showDaftar, setShowDaftar] = useState(window.location.pathname==="/daftar");
 
   async function tryLogin() {
     const kode = code.trim().toUpperCase();
@@ -2443,7 +2579,7 @@ function SenderAccessGate({ onLogin }) {
     onLogin(kode, res.data);
   }
 
-  if (showDaftar) return <FormMintaAkses onBack={()=>setShowDaftar(false)}/>;
+  if (showDaftar) return <FormMintaAkses onBack={()=>{ if (window.location.pathname==="/daftar") window.history.replaceState(null,"","/"); setShowDaftar(false); }}/>;
 
   return (
     <div className="admin-login-pg sender-gate">
@@ -2514,7 +2650,7 @@ function FormMintaAkses({ onBack }) {
   async function kirim() {
     if (!bisaKirim) { setErr("Nama dan email wajib diisi."); return; }
     setLoading(true); setErr("");
-    const res = await callServer("request-access", form);
+    const res = await callServer("request-access", { ...form, asal:new URLSearchParams(window.location.search).get("dari")||"" });
     setLoading(false);
     if (res.status===200 && res.data.ok) setSukses(true);
     else setErr(serverError(res));
@@ -2545,7 +2681,7 @@ function FormMintaAkses({ onBack }) {
       <div className="login-card" style={{maxWidth:460}}>
         <img className="login-brand-logo" src="/capsuleme-logo.png" alt="CapsuleMe"/>
         <div className="login-ttl">Ajukan Akses</div>
-        <div className="login-sub">Isi data berikut. Kode akses dikirim lewat WhatsApp atau email setelah disetujui.</div>
+        <div className="login-sub">Pendaftaran pertama dapat {FREE_TOKENS} token gratis, cukup untuk {FREE_TOKENS} surat. Berikutnya {rupiah(TOKEN_PRICE)} per token. Kode akses dikirim lewat WhatsApp atau email setelah disetujui.</div>
         <input className="login-inp" name="nama" placeholder="Nama lengkap *" value={form.nama} onChange={fc}/>
         <input className="login-inp" name="email" placeholder="Alamat email *" value={form.email} onChange={fc} type="email"/>
         <input className="login-inp" name="whatsapp" placeholder="Nomor WhatsApp" value={form.whatsapp} onChange={fc}/>

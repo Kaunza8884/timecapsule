@@ -151,3 +151,21 @@ Belum di-commit. Branch `main`, repo `Kaunza8884/timecapsule`.
 3. Apakah `get-capsule` sebaiknya menahan `message`/lampiran sampai `open_at` tercapai?
 4. Apakah filter `recipient_email=like.*@*` di PostgREST benar dan aman?
 5. Ada kebocoran data lain di respons publik?
+
+## 2026-12-27 — Penilaian, harapan, dan ajakan mendaftar (PENDING CODEX REVIEW)
+
+- **Tujuan:** penerima dan pengirim bisa memberi 1-5 bintang dan menulis harapan; penerima bisa mendaftar jadi pengirim.
+- **Database:** tabel baru `public.feedback` (`database/2026-12-27-penilaian.sql`), RLS aktif, hanya `service_role`. Jalankan SQL sebelum kodenya online. Rollback ada di berkas SQL (menghapus semua penilaian).
+- **API baru:** `submit-feedback` (penerima lewat id surat yang sudah terbuka, pengirim lewat kode akses; satu per surat atau satu per hari WIB, kiriman ulang memperbarui) dan `admin-feedback` (wajib sesi owner).
+- **API diubah:** `request-access` menandai catatan dengan "[Dari penerima surat]" bila `asal` = "surat".
+- **UI (`src/App.js.jsx`):** `FeedbackCard` di surat yang sudah dibuka dan di Beranda pengirim, tab owner Penilaian, alamat `/daftar`.
+- **Tes:** 79/79 uji fungsi lokal, build, dan alur penuh di browser ukuran HP dengan data uji. Belum diuji dengan Supabase asli.
+- **Keterbatasan:** siapa pun yang memegang link surat terbuka bisa menilai atau mengubah penilaian surat itu. Izin "boleh ditampilkan" baru disimpan; belum ada halaman publik.
+- **Untuk Codex:** periksa upsert `on_conflict=dedupe_key`, validasi `slug`, dan hak akses tabel.
+
+### Aturan token (rilis yang sama, PENDING CODEX REVIEW)
+- Pendaftaran pertama 5 token gratis (isian awal di panel owner, tetap disetujui manual), berikutnya Rp 1.000 per token: `FREE_TOKENS` dan `TOKEN_PRICE` di `src/App.js.jsx`; teks harga di `create-capsule.js` ditulis terpisah.
+- `generate-message` menolak pengirim tanpa sisa token (402, `AI-TOKEN`). AI sendiri tidak memotong token, tetap 5 kali per hari.
+- Panel owner menandai pengajuan dengan email/WA yang sudah punya akun disetujui. Ini hanya peringatan, bukan larangan di server.
+- Pembayaran belum otomatis: owner menambah token setelah menerima uang.
+- Tes: 80/80 uji lokal, build, dan tampilan ukuran HP.
