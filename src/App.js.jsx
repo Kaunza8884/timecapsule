@@ -1232,7 +1232,7 @@ function NotifModal({ capsule, onClose }) {
                   <div style={{textAlign:"center",marginBottom:11}}><span className="email-cta2">🎁 Lihat Capsuleku</span></div>
                   <div className="email-trust2">🛡️ Dikirim resmi via CapsuleMe. Tidak perlu login.</div>
                 </div>
-                <div className="email-footer2"><div>© 2026 CapsuleMe</div><div>capsuleme.netlify.app</div></div>
+                <div className="email-footer2"><div>© 2026 CapsuleMe</div><div>capsuleme.id</div></div>
               </div>
             </div>
           )}

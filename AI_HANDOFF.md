@@ -174,3 +174,9 @@ Belum di-commit. Branch `main`, repo `Kaunza8884/timecapsule`.
 - `request-access`: nomor WhatsApp wajib, dinormalkan ke 62..., dan email/nomor yang sudah disetujui atau masih pending ditolak (409). Yang pernah ditolak boleh mengajukan lagi.
 - Panel owner: tulisan tagihan diganti "Tanpa biaya untuk pengirim"; penambahan token oleh owner gratis.
 - Tes: 89/89 uji lokal. Keterbatasan: dua kiriman tepat bersamaan masih bisa lolos (belum ada unique index), kepemilikan nomor/email belum diverifikasi, dan pesan 409 memberi tahu bahwa kontak itu terdaftar.
+
+## 2026-12-27 — Domain capsuleme.id
+- Domain capsuleme.id (utama) dan www (dialihkan) tersambung ke Netlify lewat DNS Rumahweb: A `@` 75.2.60.5, CNAME `www` capsuleme.netlify.app. HTTPS aktif; capsuleme.netlify.app tetap hidup.
+- `SITE_URL` di Netlify menjadi `https://capsuleme.id`, sehingga link surat memakai domain baru. Teks alamat di contoh email (`src/App.js.jsx`) ikut diganti.
+- Rollback: kembalikan `SITE_URL` ke `https://capsuleme.netlify.app` lalu deploy ulang.
+- Tes: 89/89 uji lokal dan build. Database tidak berubah.
