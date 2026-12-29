@@ -30,7 +30,7 @@ const THEMES = [
 const PICK_THEMES = THEMES.filter(t=>!t.retired);
 
 // Aturan token: jatah gratis saat pendaftaran pertama, setelah itu berbayar.
-const FREE_TOKENS = 5;
+const FREE_TOKENS = 10;
 const TOKEN_PRICE = 1000;
 const rupiah = n => `Rp ${Number(n||0).toLocaleString("id-ID")}`;
 const RECIPIENT_TYPES = [
