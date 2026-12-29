@@ -670,7 +670,12 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 
 .dash{--cm-gold:#D7A33C;--cm-gold-2:#F1C761;--cm-gold-light:#FFE5A0;--cm-cream:#FFF9EF;--cm-text:#17130E;--cm-muted:#766E65;--cm-green:#1FA86A;--cm-border:rgba(173,126,40,.18);--cm-shadow:0 10px 30px rgba(39,28,12,.07),0 2px 8px rgba(39,28,12,.04);min-height:calc(100vh - 76px);background:radial-gradient(circle at 50% 0%,rgba(223,174,75,.08),transparent 32%),#FBF8F2;color:var(--cm-text);}
 .dash-in{max-width:1440px;margin:0 auto;padding:28px 56px 64px;}
-.dhero{position:relative;min-height:360px;border-radius:26px;overflow:hidden;border:1px solid rgba(215,163,60,.5);box-shadow:0 22px 50px rgba(39,28,12,.22),0 0 30px rgba(215,163,60,.08);background-color:#0C0905;background-image:linear-gradient(90deg,rgba(10,7,3,1) 0%,rgba(10,7,3,.98) 30%,rgba(10,7,3,.7) 42%,rgba(10,7,3,.15) 62%,rgba(10,7,3,.12) 100%),url('/assets/capsuleme-premium-hero.jpg');background-size:cover,auto 100%;background-position:center,right center;background-repeat:no-repeat;display:flex;align-items:center;margin-bottom:22px;}
+.dhero{position:relative;min-height:360px;border-radius:26px;overflow:hidden;border:1px solid rgba(215,163,60,.5);box-shadow:0 22px 50px rgba(39,28,12,.22),0 0 30px rgba(215,163,60,.08);background-color:#0C0905;isolation:isolate;display:flex;align-items:center;margin-bottom:22px;}
+.dhero::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(10,7,3,1) 0%,rgba(10,7,3,1) 38%,rgba(10,7,3,.72) 47%,rgba(10,7,3,.15) 66%,rgba(10,7,3,.12) 100%);}
+/* Lebar 108%: tepi kanan video (tulisan yang terpotong) sengaja di luar bingkai. */
+.dhero-bg{position:absolute;inset:0 0 0 38%;overflow:hidden;pointer-events:none;isolation:isolate;}
+.dhero-bg img,.dhero-bg video{position:absolute;left:0;top:0;width:108%;height:100%;max-width:none;object-fit:cover;object-position:0 85%;}
+.dhero-bg video{opacity:0;transition:opacity .9s linear;}
 .dhero-copy{position:relative;z-index:1;padding:44px 56px;max-width:620px;}
 .dhero-eye{font-size:13px;letter-spacing:4px;text-transform:uppercase;color:rgba(255,249,239,.85);margin-bottom:12px;}
 .dhero-name{font-family:'Playfair Display','Cormorant Garamond',Georgia,serif;font-size:58px;font-weight:500;line-height:1.08;margin-bottom:16px;background:linear-gradient(180deg,#FFE5A0 0%,#E4B356 55%,#C58E2C 100%);-webkit-background-clip:text;background-clip:text;color:transparent;overflow-wrap:anywhere;}
@@ -759,7 +764,9 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .d-nav::-webkit-scrollbar{display:none;}
 .d-right{margin-left:auto;gap:8px;}
 .dstats{grid-template-columns:repeat(2,minmax(0,1fr));}
-.dhero{background-size:cover,cover;background-position:center,62% center;background-image:linear-gradient(90deg,rgba(10,7,3,.95) 0%,rgba(10,7,3,.82) 55%,rgba(10,7,3,.55) 100%),url('/assets/capsuleme-premium-hero.jpg');}
+.dhero::after{background:linear-gradient(90deg,rgba(10,7,3,.95) 0%,rgba(10,7,3,.82) 55%,rgba(10,7,3,.55) 100%);}
+.dhero-bg{inset:0;}
+.dhero-bg img,.dhero-bg video{object-position:42% center;}
 .dash{min-height:auto;}
 }
 @media(max-width:640px){
@@ -1916,6 +1923,53 @@ function DIcon({ name, size=20, sw=1.8 }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{D_ICONS[name]}</svg>;
 }
 
+// Video latar hero dashboard. Dua pemutar bergantian: menjelang akhir, putaran berikutnya muncul perlahan di atasnya,
+// karena bingkai pertama video lebih gelap daripada bingkai terakhirnya. `loop` tetap terpasang kalau pemutar kedua belum siap.
+// Kalau video gagal atau diblokir perangkat, gambar diam di bawahnya (.dhero-bg) yang tampil.
+const HERO_VIDEO = "/assets/capsuleme-hero.mp4";
+const HERO_FADE_AT = 1.3; // detik sebelum akhir
+const HERO_FADE_MS = 900; // sama dengan transition .dhero-bg video
+function HeroVideo() {
+  const first = useRef(null), second = useRef(null);
+  const [still] = useState(lessMotion);
+  useEffect(() => {
+    if (still) return;
+    const pair = [first.current, second.current];
+    let now = 0, timer = null;
+    const play = v => { const p = v.play(); if (p && p.catch) p.catch(() => {}); };
+    const resume = () => { if (!document.hidden && pair[now].paused) play(pair[now]); };
+    const show = () => { pair[now].style.opacity = 1; };
+    const warm = () => { pair[1].preload = "auto"; pair[1].load(); };
+    const tick = () => {
+      const cur = pair[now], next = pair[1 - now];
+      if (timer || !(cur.duration > 0) || cur.duration - cur.currentTime > HERO_FADE_AT || next.readyState < 3) return;
+      cur.style.zIndex = 0; next.style.zIndex = 1;
+      play(next); next.style.opacity = 1;
+      timer = setTimeout(() => { timer = null; now = 1 - now; cur.pause(); cur.currentTime = 0; cur.style.opacity = 0; resume(); }, HERO_FADE_MS);
+    };
+    // React tidak menulis atribut muted; tanpa itu sebagian ponsel menolak memutar otomatis.
+    pair.forEach(v => { v.defaultMuted = true; v.muted = true; v.addEventListener("timeupdate", tick); });
+    pair[0].addEventListener("playing", show, { once:true });
+    pair[0].addEventListener("canplaythrough", warm, { once:true });
+    document.addEventListener("visibilitychange", resume);
+    document.addEventListener("pointerdown", resume);
+    play(pair[0]);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", resume);
+      document.removeEventListener("pointerdown", resume);
+      pair.forEach(v => { v.removeEventListener("timeupdate", tick); v.pause(); });
+    };
+  }, [still]);
+  const video = { src:HERO_VIDEO, muted:true, loop:true, playsInline:true, disablePictureInPicture:true, disableRemotePlayback:true, tabIndex:-1 };
+  return (
+    <div className="dhero-bg" aria-hidden="true">
+      <img src="/assets/capsuleme-hero-poster.jpg" alt=""/>
+      {!still && <><video ref={first} {...video} autoPlay preload="auto"/><video ref={second} {...video} preload="none"/></>}
+    </div>
+  );
+}
+
 function SenderApp({ accessCode, onLogout }) {
   const [tab,setTab]=useState("home");
   const [capsules,setCapsules]=useState(readCapsules);
@@ -2059,6 +2113,7 @@ function SenderApp({ accessCode, onLogout }) {
         <div className="dash">
           <div className="dash-in">
             <section className="dhero">
+              <HeroVideo/>
               <div className="dhero-copy">
                 <div className="dhero-eye">Selamat datang kembali,</div>
                 <h1 className="dhero-name">{senderName}</h1>
