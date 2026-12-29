@@ -12,14 +12,19 @@ const THEMES = [
   { id:"newchapter", emoji:"🌟", label:"Babak Baru",        bg:"#EFF6FF", accent:"#2563EB", particle:"🌠" },
   { id:"surprise",   emoji:"🎉", label:"Kejutan",           bg:"#FAF5FF", accent:"#7C3AED", particle:"🎊" },
   { id:"lebaran",    emoji:"🌙", label:"Lebaran",           bg:"#FFFBEB", accent:"#B45309", particle:"🌙" },
-  { id:"christmas",  emoji:"🎄", label:"Natal & Tahun Baru",bg:"#F0FDF4", accent:"#15803D", particle:"❄️" },
   { id:"newbaby",    emoji:"👶", label:"Kelahiran Bayi",    bg:"#FFF0F6", accent:"#DB2777", particle:"🍼" },
   { id:"promotion",  emoji:"💼", label:"Promosi Jabatan",   bg:"#EFF6FF", accent:"#1D4ED8", particle:"🚀" },
   { id:"farewell",   emoji:"✈️", label:"Perpisahan",        bg:"#F8FAFC", accent:"#475569", particle:"🌸" },
   { id:"motivation", emoji:"💪", label:"Semangat",          bg:"#FFF7ED", accent:"#C2410C", particle:"🔥" },
   { id:"newhouse",   emoji:"🏠", label:"Rumah Baru",        bg:"#F0FDF4", accent:"#065F46", particle:"🌿" },
   { id:"hajj",       emoji:"🕋", label:"Haji & Umrah",      bg:"#F7F5EE", accent:"#8A6A1F", particle:"🤍" },
-  // Tidak lagi ditawarkan; disimpan supaya surat lama bertema duka tetap tampil semestinya.
+  { id:"mothersday", emoji:"💐", label:"Hari Ibu",          bg:"#FFF1F4", accent:"#B4233C", particle:"🌷" },
+  { id:"fathersday", emoji:"👔", label:"Hari Ayah",         bg:"#EFF4FB", accent:"#1E3A6E", particle:"💙" },
+  { id:"teachersday",emoji:"📚", label:"Hari Guru",         bg:"#EEF6F1", accent:"#1F5F4A", particle:"🌻" },
+  { id:"fasting",    emoji:"🕌", label:"Ibadah Puasa",      bg:"#EFF7F1", accent:"#14532D", particle:"🌙" },
+  { id:"iftar",      emoji:"🌅", label:"Berbuka Puasa",     bg:"#FFF6E8", accent:"#14532D", particle:"🌙" },
+  // Tidak lagi ditawarkan; disimpan supaya surat lama dengan tema ini tetap tampil semestinya.
+  { id:"christmas",  emoji:"🎄", label:"Natal & Tahun Baru",bg:"#F0FDF4", accent:"#15803D", particle:"❄️", retired:true },
   { id:"sympathy",   emoji:"🙏", label:"Ucapan Duka",       bg:"#F8FAFC", accent:"#475569", particle:"🕊️", retired:true },
 ];
 const PICK_THEMES = THEMES.filter(t=>!t.retired);
@@ -99,6 +104,31 @@ const TEMPLATES = {
     {label:"Keberangkatan", text:"Selamat menunaikan ibadah di Tanah Suci 🕋\n\nSemoga perjalananmu dilancarkan, tubuhmu disehatkan, dan setiap doamu dikabulkan Allah SWT. Titip doa untuk kami di rumah ya 🤲"},
     {label:"Kepulangan",    text:"Selamat datang kembali dari Tanah Suci 🤍\n\nAlhamdulillah, semoga ibadahmu diterima Allah SWT dan membawa keberkahan untukmu serta keluarga."},
     {label:"Dari Perusahaan", text:"Atas nama seluruh jajaran pimpinan dan karyawan 🕋\n\nKami mengucapkan selamat menunaikan ibadah ke Tanah Suci. Semoga diberi kesehatan, kelancaran, dan ibadah yang diterima Allah SWT."},
+  ],
+  mothersday:[
+    {label:"Hangat",     text:"Selamat Hari Ibu 💐\n\nTerima kasih untuk cinta, doa, dan semua pengorbanan yang sering tidak terlihat. Semoga Ibu selalu sehat dan bahagia. Aku sayang Ibu 🌷"},
+    {label:"Dari Jauh",  text:"Ibu, selamat Hari Ibu 💐\n\nWalau hari ini kita berjauhan, doa Ibu selalu terasa dekat. Terima kasih sudah menjadi rumah terbaik untuk pulang. 🌷"},
+    {label:"Dari Perusahaan", text:"Atas nama seluruh jajaran pimpinan dan karyawan 💐\n\nSelamat Hari Ibu. Terima kasih atas kasih sayang, ketulusan, dan kekuatan Ibu bagi keluarga dan lingkungan sekitar. Semoga selalu sehat dan bahagia."},
+  ],
+  fathersday:[
+    {label:"Hangat",     text:"Selamat Hari Ayah 💙\n\nTerima kasih untuk kerja keras, doa, dan teladan yang Ayah berikan setiap hari. Semoga Ayah selalu sehat dan bahagia. Aku sayang Ayah."},
+    {label:"Dari Jauh",  text:"Ayah, selamat Hari Ayah 💙\n\nWalau hari ini kita berjauhan, nasihat Ayah selalu aku bawa ke mana pun. Terima kasih sudah selalu menjadi tempatku bersandar."},
+    {label:"Dari Perusahaan", text:"Atas nama seluruh jajaran pimpinan dan karyawan 💙\n\nSelamat Hari Ayah. Terima kasih atas perjuangan, tanggung jawab, dan keteladanan Ayah bagi keluarga dan lingkungan sekitar. Semoga selalu sehat dan bahagia."},
+  ],
+  teachersday:[
+    {label:"Hangat",      text:"Selamat Hari Guru 📚\n\nTerima kasih atas ilmu, kesabaran, dan kasih sayang yang Bapak/Ibu Guru berikan. Semoga selalu sehat dan setiap ilmunya menjadi kebaikan yang terus mengalir. 🌻"},
+    {label:"Dari Alumni", text:"Selamat Hari Guru 📚\n\nSudah lama saya lulus, tetapi nasihat Bapak/Ibu Guru masih saya ingat sampai sekarang. Terima kasih sudah ikut mengantar saya sampai di titik ini. 🌻"},
+    {label:"Dari Perusahaan", text:"Atas nama seluruh jajaran pimpinan dan karyawan 📚\n\nSelamat Hari Guru. Terima kasih atas dedikasi Bapak/Ibu Guru dalam mendidik generasi penerus. Semoga selalu diberi kesehatan dan semangat."},
+  ],
+  fasting:[
+    {label:"Hangat",    text:"Selamat menunaikan ibadah puasa 🕌\n\nSemoga kita diberi kesehatan, kekuatan, dan keikhlasan selama bulan Ramadan. Semoga setiap doa dan ibadahmu diterima Allah SWT 🌙"},
+    {label:"Memohon Maaf", text:"Ramadan sudah tiba 🕌\n\nSebelum mulai berpuasa, aku memohon maaf atas kata dan sikapku yang pernah melukai. Semoga kita memasuki bulan suci ini dengan hati yang bersih 🌙"},
+    {label:"Dari Perusahaan", text:"Atas nama seluruh jajaran pimpinan dan karyawan 🕌\n\nKami mengucapkan selamat menunaikan ibadah puasa. Semoga Ramadan ini membawa kesehatan, ketenangan, dan keberkahan bagi Anda sekeluarga."},
+  ],
+  iftar:[
+    {label:"Hangat",    text:"Selamat berbuka puasa 🌅\n\nSemoga lelah dan sabarmu hari ini menjadi pahala, dan ibadah puasa kita diterima Allah SWT. Jangan lupa minum yang cukup ya 🌙"},
+    {label:"Dari Jauh", text:"Selamat berbuka puasa 🌅\n\nWalau kita belum bisa berbuka di meja yang sama, doaku selalu menyertaimu. Semoga Ramadan ini membawa berkah untuk kita semua 🌙"},
+    {label:"Dari Perusahaan", text:"Atas nama seluruh jajaran pimpinan dan karyawan 🌅\n\nKami mengucapkan selamat berbuka puasa. Semoga ibadah di bulan Ramadan ini diterima Allah SWT dan membawa keberkahan bagi Anda sekeluarga."},
   ],
   achievement:[
     {label:"Bangga", text:"Selamat atas pencapaianmu yang luar biasa! 🏆\n\nIni hasil dari kerja keras dan semangat yang tidak pernah padam. Teruslah melangkah lebih tinggi! ✨"},
@@ -261,6 +291,7 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .topt-l{font-size:9px;font-weight:500;}
 .topt-box{height:44px;border-radius:6px;margin-bottom:4px;display:flex;align-items:center;justify-content:center;font-size:22px;}
 .topt-ph{display:block;width:100%;height:44px;object-fit:cover;border-radius:6px;margin-bottom:4px;}
+@media(min-width:900px){.topt-ph,.topt-box{height:auto;aspect-ratio:3/1;}}
 .cico{overflow:hidden;}
 .cico img{width:100%;height:100%;object-fit:cover;display:block;}
 
@@ -771,11 +802,11 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .rv-sname{font-family:'Playfair Display','Cormorant Garamond',serif;font-size:21px;color:#17130E;line-height:1.2;overflow-wrap:anywhere;}
 .rv-sco{font-size:14px;color:#766E65;margin-top:2px;overflow-wrap:anywhere;}
 .rv-badge{margin-left:auto;flex-shrink:0;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:17px;background:#E3F6EC;color:#168152;border:1px solid #BFE8D2;font-size:14px;font-weight:600;}
-.rv-hero{position:relative;min-height:380px;border-radius:24px;overflow:hidden;background:#052E1C;border:1px solid rgba(215,163,60,.55);box-shadow:0 24px 54px rgba(39,28,12,.24);display:flex;align-items:center;animation:rvIn .3s .05s ease-out both;}
+.rv-hero{position:relative;min-height:380px;border-radius:24px;overflow:hidden;background:#2E1D0F;border:1px solid rgba(215,163,60,.55);box-shadow:0 24px 54px rgba(39,28,12,.24);display:flex;align-items:center;animation:rvIn .3s .05s ease-out both;}
 .rv-hero.locked{background:#0D0A06;}
 .rv-hero.opened{min-height:300px;}
 .rv-hero-img{position:absolute;right:0;top:0;height:100%;width:auto;max-width:none;display:block;-webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 40%);mask-image:linear-gradient(90deg,transparent 0%,#000 40%);}
-.rv-hero-ov{position:absolute;inset:0;background:linear-gradient(90deg,rgba(4,38,22,.94) 0%,rgba(4,38,22,.8) 36%,rgba(4,38,22,.22) 66%,rgba(4,38,22,.1) 100%);}
+.rv-hero-ov{position:absolute;inset:0;background:linear-gradient(90deg,rgba(46,29,15,.94) 0%,rgba(46,29,15,.8) 36%,rgba(46,29,15,.12) 66%,rgba(46,29,15,0) 100%);}
 .rv-hero.locked .rv-hero-ov{background:linear-gradient(90deg,rgba(10,7,3,.95) 0%,rgba(10,7,3,.82) 36%,rgba(10,7,3,.3) 66%,rgba(10,7,3,.18) 100%);}
 .rv-hero-copy{position:relative;z-index:1;padding:44px 52px 64px;max-width:600px;}
 .rv-eye{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;letter-spacing:4px;text-transform:uppercase;color:#F1C761;margin-bottom:14px;}
@@ -930,9 +961,9 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .rv-hero{min-height:420px;align-items:flex-end;border-radius:20px;}
 .rv-hero.opened{min-height:340px;}
 .rv-hero-img{left:0;right:0;width:100%;height:58%;object-fit:cover;-webkit-mask-image:none;mask-image:none;}
-.rv-hero-ov{background:linear-gradient(180deg,rgba(5,46,28,.05) 0%,rgba(5,46,28,.3) 32%,#052E1C 58%);}
+.rv-hero-ov{background:linear-gradient(180deg,rgba(46,29,15,0) 0%,rgba(46,29,15,.18) 32%,#2E1D0F 58%);}
 .rv-hero.locked .rv-hero-ov{background:linear-gradient(180deg,rgba(13,10,6,.15) 0%,rgba(13,10,6,.45) 32%,#0D0A06 58%);}
-.rv-hero-copy{padding:28px 22px 44px;}
+.rv-hero-copy{padding:28px 22px 44px;text-shadow:0 0 3px rgba(46,29,15,.9),0 1px 8px rgba(46,29,15,.9);}
 .rv-eye{font-size:11px;letter-spacing:3px;}
 .rv-name{font-size:38px;}
 .rv-sub{font-size:16px;}
@@ -1321,7 +1352,7 @@ const ENVELOPES = [
 const envelopeOf = id => ENVELOPES.find(e=>e.id===id) || ENVELOPES[0];
 const envelopeVars = e => ({ "--e-edge":e.edge, "--e-paper":e.paper, "--e-ink":e.ink, "--e-sub":e.sub, "--e-by":e.by, "--e-b1":e.body[0], "--e-b2":e.body[1], "--e-f1":e.flap[0], "--e-f2":e.flap[1], "--e-in":e.inside });
 // Saran amplop dari tema dan penerima. Duka dan cinta mengikuti tema; surat kantor selalu Resmi kecuali tema pesta.
-const THEME_ENVELOPE = { birthday:"ceria", surprise:"ceria", christmas:"ceria", love:"romantis", anniversary:"romantis", sympathy:"tenang", newbaby:"lembut", friendship:"lembut", graduation:"elegan", achievement:"elegan", promotion:"elegan", lebaran:"alam", hajj:"alam", newhouse:"alam", motivation:"alam" };
+const THEME_ENVELOPE = { birthday:"ceria", surprise:"ceria", christmas:"ceria", love:"romantis", anniversary:"romantis", sympathy:"tenang", newbaby:"lembut", friendship:"lembut", graduation:"elegan", achievement:"elegan", promotion:"elegan", lebaran:"alam", hajj:"alam", mothersday:"lembut", fathersday:"elegan", teachersday:"ceria", fasting:"alam", iftar:"alam", newhouse:"alam", motivation:"alam" };
 function suggestEnvelope({ theme, recipientType }){
   const byTheme = THEME_ENVELOPE[theme] || "klasik";
   if (isBusiness(recipientType) && !["ceria","tenang"].includes(byTheme)) return "resmi";
@@ -1664,7 +1695,7 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
       <div className="card" style={{animationDelay:".08s"}}>
         <div className="card-ttl">🎨 Tema — {PICK_THEMES.length} pilihan</div><div className="card-sub">Pilih tema sesuai momen</div>
         <div className="theme-grid">
-          {PICK_THEMES.map(t=><div key={t.id} className={`topt ${form.theme===t.id?"on":""}`} onClick={()=>{setForm(f=>({...f,theme:t.id}));setSelTpl(null);}}>{THEME_PHOTOS[t.id] ? <img className="topt-ph" src={THEME_PHOTOS[t.id]} alt=""/> : <div className="topt-e topt-box" style={{background:t.bg}}>{t.emoji}</div>}<div className="topt-l">{t.label}</div></div>)}
+          {PICK_THEMES.map(t=><div key={t.id} className={`topt ${form.theme===t.id?"on":""}`} onClick={()=>{setForm(f=>({...f,theme:t.id}));setSelTpl(null);}}>{THEME_PHOTOS[t.id] ? <picture>{THEME_BANNERS[t.id] && <source media="(min-width:900px)" srcSet={THEME_BANNERS[t.id]}/>}<img className="topt-ph" src={THEME_PHOTOS[t.id]} alt=""/></picture> : <div className="topt-e topt-box" style={{background:t.bg}}>{t.emoji}</div>}<div className="topt-l">{t.label}</div></div>)}
         </div>
       </div>
 
@@ -1745,7 +1776,7 @@ function AboutPage({ onStart }) {
         <div className="sec-ttl">Semudah 4 Langkah</div>
         <div className="sec-sub">Tidak perlu keahlian teknis. Cukup tulis, tentukan waktu, dan kirim.</div>
         <div className="how-grid">
-          {[{n:1,ico:"✍️",ttl:"Tulis Pesan",txt:"Tulis sendiri, pilih template, atau biarkan AI yang membuatkan pesanmu."},{n:2,ico:"🎨",ttl:"Pilih Tema",txt:"16 tema tersedia — ulang tahun, kelulusan, lebaran, anniversary, dan banyak lagi."},{n:3,ico:"⏰",ttl:"Tentukan Waktu",txt:"Tentukan kapan capsule boleh dibuka. Bisa besok, bulan depan, atau tahun depan."},{n:4,ico:"🎁",ttl:"Penerima Membuka",txt:"Penerima mendapat link. Saat waktunya tiba — pesan terbuka dengan animasi berkesan."}].map((s,i)=>(
+          {[{n:1,ico:"✍️",ttl:"Tulis Pesan",txt:"Tulis sendiri, pilih template, atau biarkan AI yang membuatkan pesanmu."},{n:2,ico:"🎨",ttl:"Pilih Tema",txt:"20 tema tersedia — ulang tahun, kelulusan, lebaran, anniversary, dan banyak lagi."},{n:3,ico:"⏰",ttl:"Tentukan Waktu",txt:"Tentukan kapan capsule boleh dibuka. Bisa besok, bulan depan, atau tahun depan."},{n:4,ico:"🎁",ttl:"Penerima Membuka",txt:"Penerima mendapat link. Saat waktunya tiba — pesan terbuka dengan animasi berkesan."}].map((s,i)=>(
             <div key={s.n} className="how-card" style={{animationDelay:`${i*.1}s`}}>
               <div className="how-num">{s.n}</div><div className="how-ico">{s.ico}</div><div className="how-ttl">{s.ttl}</div><div className="how-txt">{s.txt}</div>
             </div>
@@ -1759,7 +1790,7 @@ function AboutPage({ onStart }) {
           <div className="sec-ttl" style={{color:"#F7F4EF",marginBottom:8}}>Dirancang untuk Semua</div>
           <div className="sec-sub" style={{color:"#6B6560",marginBottom:32}}>Dari ucapan personal hingga kebutuhan perusahaan.</div>
           <div className="feat-grid">
-            {[{ico:"🤖",ttl:"Generate AI",txt:"Biarkan AI membuatkan pesan yang tulus dan berkesan — dalam hitungan detik."},{ico:"📋",ttl:"35+ Template",txt:"Template siap pakai untuk 16 tema berbeda. Pilih, edit, kirim."},{ico:"🔒",ttl:"Kunci Waktu",txt:"Pesan tidak bisa dibuka sebelum waktunya. Sistem kunci otomatis menjaga kejutan."},{ico:"🛡️",ttl:"Aman & Terpercaya",txt:"Badge verifikasi, nama pengirim jelas, tanpa login untuk penerima."},{ico:"🏢",ttl:"Fitur Perusahaan",txt:"HRD kirim ucapan ke seluruh karyawan sekaligus. Bangun kedekatan tim."},{ico:"📬",ttl:"Notifikasi Email & WA",txt:"Penerima otomatis dinotifikasi. Saat capsule siap — mereka langsung tahu."},{ico:"🎨",ttl:"16 Tema Momen",txt:"Dari ulang tahun hingga ucapan duka. Setiap momen punya temanya."},{ico:"🖼️",ttl:"Lampiran Gambar",txt:"Tambahkan foto kenangan. Gambar terbuka bersama pesan utama."},{ico:"🚩",ttl:"Moderasi Konten",txt:"Sistem pelaporan aktif 24/7. Upload video diblokir penuh."}].map((f,i)=>(
+            {[{ico:"🤖",ttl:"Generate AI",txt:"Biarkan AI membuatkan pesan yang tulus dan berkesan — dalam hitungan detik."},{ico:"📋",ttl:"35+ Template",txt:"Template siap pakai untuk 20 tema berbeda. Pilih, edit, kirim."},{ico:"🔒",ttl:"Kunci Waktu",txt:"Pesan tidak bisa dibuka sebelum waktunya. Sistem kunci otomatis menjaga kejutan."},{ico:"🛡️",ttl:"Aman & Terpercaya",txt:"Badge verifikasi, nama pengirim jelas, tanpa login untuk penerima."},{ico:"🏢",ttl:"Fitur Perusahaan",txt:"HRD kirim ucapan ke seluruh karyawan sekaligus. Bangun kedekatan tim."},{ico:"📬",ttl:"Notifikasi Email & WA",txt:"Penerima otomatis dinotifikasi. Saat capsule siap — mereka langsung tahu."},{ico:"🎨",ttl:"16 Tema Momen",txt:"Dari ulang tahun hingga ucapan duka. Setiap momen punya temanya."},{ico:"🖼️",ttl:"Lampiran Gambar",txt:"Tambahkan foto kenangan. Gambar terbuka bersama pesan utama."},{ico:"🚩",ttl:"Moderasi Konten",txt:"Sistem pelaporan aktif 24/7. Upload video diblokir penuh."}].map((f,i)=>(
               <div key={i} className="feat-card"><div className="feat-ico">{f.ico}</div><div className="feat-ttl">{f.ttl}</div><div className="feat-txt">{f.txt}</div></div>
             ))}
           </div>
@@ -1817,13 +1848,41 @@ const THEME_PHOTOS = {
   birthday:"/assets/themes/birthday.jpg",
   graduation:"/assets/themes/graduation.jpg",
   achievement:"/assets/themes/achievement.jpg",
+  friendship:"/assets/themes/friendship.jpg",
+  lebaran:"/assets/themes/lebaran.jpg",
+  newbaby:"/assets/themes/newbaby.jpg",
   love:"/assets/themes/love.jpg",
   anniversary:"/assets/themes/anniversary.jpg",
   surprise:"/assets/themes/surprise.jpg",
   promotion:"/assets/themes/promotion.jpg",
+  mothersday:"/assets/themes/mothersday.jpg",
+  fathersday:"/assets/themes/fathersday.jpg",
+  teachersday:"/assets/themes/teachersday.jpg",
+  newchapter:"/assets/themes/newchapter.jpg",
+  hajj:"/assets/themes/hajj.jpg",
+  iftar:"/assets/themes/iftar.jpg",
+  fasting:"/assets/themes/fasting.jpg",
   farewell:"/assets/themes/farewell.jpg",
   motivation:"/assets/themes/motivation.jpg",
   newhouse:"/assets/themes/newhouse.jpg",
+};
+
+// Versi melebar dengan tulisan, khusus kartu pilihan tema di layar lebar. Di HP kartunya sempit, jadi tetap memakai THEME_PHOTOS.
+const THEME_BANNERS = {
+  achievement:"/assets/themes/achievement-wide.jpg",
+  friendship:"/assets/themes/friendship-wide.jpg",
+  lebaran:"/assets/themes/lebaran-wide.jpg",
+  newbaby:"/assets/themes/newbaby-wide.jpg",
+  anniversary:"/assets/themes/anniversary-wide.jpg",
+  promotion:"/assets/themes/promotion-wide.jpg",
+  mothersday:"/assets/themes/mothersday-wide.jpg",
+  fathersday:"/assets/themes/fathersday-wide.jpg",
+  teachersday:"/assets/themes/teachersday-wide.jpg",
+  newchapter:"/assets/themes/newchapter-wide.jpg",
+  hajj:"/assets/themes/hajj-wide.jpg",
+  iftar:"/assets/themes/iftar-wide.jpg",
+  fasting:"/assets/themes/fasting-wide.jpg",
+  newhouse:"/assets/themes/newhouse-wide.jpg",
 };
 
 // Tema tanpa foto (atau ID tak dikenal) memakai foto kapsul CapsuleMe sebagai hero.
