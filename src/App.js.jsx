@@ -1927,6 +1927,12 @@ function DIcon({ name, size=20, sw=1.8 }) {
 // karena bingkai pertama video lebih gelap daripada bingkai terakhirnya. `loop` tetap terpasang kalau pemutar kedua belum siap.
 // Kalau video gagal atau diblokir perangkat, gambar diam di bawahnya (.dhero-bg) yang tampil.
 const HERO_VIDEO = "/assets/capsuleme-hero.mp4";
+// Diunduh satu kali sampai penuh sebelum diputar, dipakai kedua pemutar: di jaringan lambat video tidak tersendat di tengah jalan.
+let heroFile = null;
+const loadHero = () => heroFile || (heroFile = fetch(HERO_VIDEO)
+  .then(r => { if (!r.ok) throw new Error("video " + r.status); return r.blob(); })
+  .then(b => URL.createObjectURL(b))
+  .catch(() => { heroFile = null; return HERO_VIDEO; }));
 const HERO_FADE_AT = 1.3; // detik sebelum akhir
 const HERO_FADE_MS = 900; // sama dengan transition .dhero-bg video
 function HeroVideo() {
@@ -1935,11 +1941,10 @@ function HeroVideo() {
   useEffect(() => {
     if (still) return;
     const pair = [first.current, second.current];
-    let now = 0, timer = null;
+    let now = 0, timer = null, gone = false;
     const play = v => { const p = v.play(); if (p && p.catch) p.catch(() => {}); };
-    const resume = () => { if (!document.hidden && pair[now].paused) play(pair[now]); };
+    const resume = () => { if (!document.hidden && pair[now].src && pair[now].paused) play(pair[now]); };
     const show = () => { pair[now].style.opacity = 1; };
-    const warm = () => { pair[1].preload = "auto"; pair[1].load(); };
     const tick = () => {
       const cur = pair[now], next = pair[1 - now];
       if (timer || !(cur.duration > 0) || cur.duration - cur.currentTime > HERO_FADE_AT || next.readyState < 3) return;
@@ -1950,22 +1955,22 @@ function HeroVideo() {
     // React tidak menulis atribut muted; tanpa itu sebagian ponsel menolak memutar otomatis.
     pair.forEach(v => { v.defaultMuted = true; v.muted = true; v.addEventListener("timeupdate", tick); });
     pair[0].addEventListener("playing", show, { once:true });
-    pair[0].addEventListener("canplaythrough", warm, { once:true });
     document.addEventListener("visibilitychange", resume);
     document.addEventListener("pointerdown", resume);
-    play(pair[0]);
+    loadHero().then(url => { if (gone) return; pair.forEach(v => { v.src = url; }); play(pair[0]); });
     return () => {
+      gone = true;
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", resume);
       document.removeEventListener("pointerdown", resume);
       pair.forEach(v => { v.removeEventListener("timeupdate", tick); v.pause(); });
     };
   }, [still]);
-  const video = { src:HERO_VIDEO, muted:true, loop:true, playsInline:true, disablePictureInPicture:true, disableRemotePlayback:true, tabIndex:-1 };
+  const video = { muted:true, preload:"auto", loop:true, playsInline:true, disablePictureInPicture:true, disableRemotePlayback:true, tabIndex:-1 };
   return (
     <div className="dhero-bg" aria-hidden="true">
       <img src="/assets/capsuleme-hero-poster.jpg" alt=""/>
-      {!still && <><video ref={first} {...video} autoPlay preload="auto"/><video ref={second} {...video} preload="none"/></>}
+      {!still && <><video ref={first} {...video} autoPlay/><video ref={second} {...video}/></>}
     </div>
   );
 }
