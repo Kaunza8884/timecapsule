@@ -1076,6 +1076,15 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 }
 `;
 
+// Zona perangkat yang membaca, untuk halaman penerima. Di luar Indonesia: selisihnya dari UTC pada tanggal itu, misalnya UTC+3.
+const HOME_ZONES = { "Asia/Jakarta":"WIB", "Asia/Pontianak":"WIB", "Asia/Makassar":"WITA", "Asia/Ujung_Pandang":"WITA", "Asia/Jayapura":"WIT" };
+function readerZone(iso){
+  let name=""; try { name=Intl.DateTimeFormat().resolvedOptions().timeZone; } catch {}
+  if (HOME_ZONES[name]) return HOME_ZONES[name];
+  const m=-new Date(iso).getTimezoneOffset(), a=Math.abs(m);
+  return `UTC${m<0?"-":"+"}${Math.floor(a/60)}${a%60?":"+String(a%60).padStart(2,"0"):""}`;
+}
+
 /* ═══════════════════ PARTICLES ═══════════════════ */
 function Particles({ emoji }) {
   const pts = Array.from({length:10},(_,i)=>({id:i,left:Math.random()*100,delay:Math.random()*8,dur:6+Math.random()*8,size:13+Math.random()*10}));
@@ -1425,7 +1434,7 @@ function WaitingRoom({ capsule, cd }) {
       {progress!==null && <div className="wr-road"><div className="wr-bar" role="progressbar" aria-label="Perjalanan surat" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(progress)}><span style={{width:`${progress}%`}}/></div><div className="wr-ends"><span>Ditulis {fmtDate(capsule.createdAt)}</span><span>Dibuka {fmtDate(capsule.openAt)}</span></div></div>}
       {capsule.teaser && <figure className="wr-tease"><figcaption>Petunjuk dari {capsule.from}</figcaption><blockquote>{capsule.teaser}</blockquote></figure>}
       <div className="wr-peek">Di dalamnya ada <strong>{peek.words} kata</strong>{peek.photos>0 && <> dan <strong>{peek.photos} foto</strong></>} untukmu.</div>
-      <div className="rv-when"><DIcon name="calendar" size={18}/>Terbuka pada <strong>{fmtLong(capsule.openAt)}</strong></div>
+      <div className="rv-when"><DIcon name="calendar" size={18}/>Terbuka pada <strong>{fmtLong(capsule.openAt)} {readerZone(capsule.openAt)}</strong></div>
       <div className="wr-remind">
         <span>Ingatkan aku di hari itu</span>
         <a className="wr-b" href={links.google} target="_blank" rel="noopener noreferrer">Google Kalender</a>
