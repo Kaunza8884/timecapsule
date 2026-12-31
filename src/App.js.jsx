@@ -904,6 +904,65 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .ev-prev .lt-by{font-size:18px;}
 .ev-prev .lt-stamp{width:70px;height:82px;}
 .ev-prev .lt-hint{margin-top:22px;}
+/* Kapsul: koin pengunci berputar -> kapsul terbelah -> surat gulung keluar -> tali lepas -> surat terbentang. Akhirnya harus sama dengan CAPSULE_MS. */
+.kp-card{position:relative;display:block;width:100%;transition:transform .25s ease;}
+.lt-btn:hover .kp-card{transform:translateY(-3px);}
+.kp-text{display:block;padding:0 10px 14px;text-align:center;}
+.kp-text .lt-to{max-width:none;}
+.kp-stage{position:relative;display:block;width:100%;aspect-ratio:28/15;margin-top:-5%;}
+.kp-stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
+.kp-stage g[class]{transform-origin:280px 150px;}
+.kp-spare,.kp-glow{opacity:0;}
+.kp-cord{stroke-dasharray:1 1;stroke-dashoffset:0;}
+.kp-paper{position:absolute;left:13.8%;width:72.4%;top:-16.7%;height:110%;display:block;padding:11% 9%;text-align:left;visibility:hidden;background:linear-gradient(90deg,#E9D3A2 0,#FBF1D9 7%,#FFFAEE 50%,#FBF1D9 93%,#E9D3A2 100%);clip-path:inset(50% 0);}
+.kp-paper b{display:block;font-family:'Playfair Display','Cormorant Garamond',serif;font-size:26px;font-weight:500;line-height:1.3;color:#17130E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.kp-paper i{display:block;height:2px;margin-top:8%;border-radius:2px;background:#E3D0A6;}
+.kp-paper i:last-child{width:55%;}
+.kp-idle .kp-turn{animation:kpHint 5s 1.5s ease-in-out infinite;}
+.kp-stuck .kp-stage{animation:ltKnock .55s ease-in-out;}
+.kp-stuck .kp-turn{animation:kpStuck .55s ease-in-out;}
+.is-open .kp-card,.lt-scene.is-open .lt-btn:hover .kp-card{transform:none;}
+.is-open .kp-text{animation:kpOut .4s 1.5s ease-out forwards;}
+.is-open .kp-turn{animation:kpTurn 1.25s .1s cubic-bezier(.6,-.12,.3,1) forwards;}
+.is-open .kp-whole{animation:kpBump .3s 1.3s ease-out;}
+.is-open .kp-glow{animation:kpGlow 1.7s 1.35s ease-out forwards;}
+.is-open .kp-coin{animation:kpCoin .6s 1.5s cubic-bezier(.4,0,.7,.4) forwards;}
+.is-open .kp-l{animation:kpLeft 1s 1.75s cubic-bezier(.5,0,.3,1) forwards;}
+.is-open .kp-r{animation:kpRight 1s 1.75s cubic-bezier(.5,0,.3,1) forwards;}
+.is-open .kp-shade{animation:kpOut .8s 1.8s ease-out forwards;}
+.is-open .kp-roll{animation:kpRoll .95s 1.9s cubic-bezier(.3,.1,.2,1) forwards;}
+.is-open .kp-loop{animation:kpPull .55s 2.85s ease-in forwards;}
+.is-open .kp-tail-l{animation:kpTailL .55s 2.85s ease-in-out forwards;}
+.is-open .kp-tail-r{animation:kpTailR .55s 2.85s ease-in-out forwards;}
+.is-open .kp-string{animation:kpDrop .6s 3.35s cubic-bezier(.5,0,.8,.5) forwards;}
+.is-open .kp-spare{animation:kpDown 1.1s 3.75s cubic-bezier(.45,0,.2,1) forwards;}
+.is-open .kp-main{animation:kpUp 1.1s 3.75s cubic-bezier(.45,0,.2,1) forwards;}
+.is-open .kp-paper{animation:kpSheet 1.1s 3.75s cubic-bezier(.45,0,.2,1) forwards;}
+@keyframes kpHint{0%,86%,100%{transform:rotate(0);}90%{transform:rotate(-9deg);}95%{transform:rotate(6deg);}}
+@keyframes kpStuck{0%,100%{transform:rotate(0);}25%{transform:rotate(-13deg);}55%{transform:rotate(9deg);}80%{transform:rotate(-4deg);}}
+@keyframes kpTurn{to{transform:rotate(450deg);}}
+@keyframes kpBump{0%,100%{transform:none;}35%{transform:translateY(3px) scale(1.012);}}
+@keyframes kpGlow{0%{opacity:0;transform:scale(.1,.7);}30%{opacity:1;}100%{opacity:0;transform:scale(1.5,1.15);}}
+@keyframes kpCoin{0%{transform:none;opacity:1;}30%{transform:translateY(-12px) scale(1.16);opacity:1;}100%{transform:translateY(120px) scale(.9) rotate(30deg);opacity:0;}}
+@keyframes kpLeft{0%{transform:none;opacity:1;}55%{opacity:1;}100%{transform:translate(-190px,16px) rotate(-9deg);opacity:0;}}
+@keyframes kpRight{0%{transform:none;opacity:1;}55%{opacity:1;}100%{transform:translate(190px,16px) rotate(9deg);opacity:0;}}
+@keyframes kpRoll{to{transform:translateY(-35px) scale(1.55);}}
+@keyframes kpPull{0%{stroke-dashoffset:0;opacity:1;}99%{stroke-dashoffset:-1;opacity:1;}100%{stroke-dashoffset:-1;opacity:0;}}
+@keyframes kpTailL{to{transform:translate(-10px,8px) rotate(9deg);}}
+@keyframes kpTailR{to{transform:translate(10px,8px) rotate(-9deg);}}
+@keyframes kpDrop{0%{transform:none;opacity:1;}100%{transform:translateY(96px) rotate(5deg);opacity:0;}}
+@keyframes kpUp{to{transform:translateY(-106px) scaleY(.4);}}
+@keyframes kpDown{0%{opacity:1;transform:none;}100%{opacity:1;transform:translateY(106px) scaleY(.4);}}
+@keyframes kpSheet{0%{visibility:visible;clip-path:inset(50% 0);}100%{visibility:visible;clip-path:inset(0 0);}}
+@keyframes kpOut{to{opacity:0;}}
+.kp-ini{font-family:'Playfair Display','Cormorant Garamond',serif;font-size:26px;font-weight:700;}
+.ev-prev .kp-paper b{font-size:20px;}
+.ev-wide{grid-column:1/-1;flex-direction:row;gap:16px;padding:10px 16px;text-align:left;}
+.ev-wide>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0;}
+.kp-mini{flex:0 0 auto;width:148px;}
+.kp-mini .kp-stage{margin-top:0;}
+@media(max-width:768px){.kp-paper b,.ev-prev .kp-paper b{font-size:17px;}.kp-mini{width:112px;}.ev-wide{gap:12px;padding:10px 12px;}}
+@media(prefers-reduced-motion:reduce){.kp-card,.kp-text,.kp-stage,.kp-stage *{animation:none!important;transition:none;}}
 .suc-box.sent{max-width:400px;}
 .sent-p{font-size:15px;line-height:1.55;color:#4B443B;overflow-wrap:anywhere;}
 .sent-c,.sent-x{width:100%;min-height:46px;margin-top:10px;border-radius:10px;font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;cursor:pointer;}
@@ -1364,8 +1423,11 @@ const ENVELOPES = [
   { id:"alam",     label:"Alam",     mood:"Tenang dan segar",       edge:"#5C7F5F", paper:"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cg fill='%23436B4A' fill-opacity='.13'%3E%3Cpath d='M12 40C12 20 28 12 42 12c0 18-12 30-30 28z'/%3E%3Cpath d='M56 86c0-14 11-20 22-20 0 13-9 22-22 20z'/%3E%3C/g%3E%3C/svg%3E\"),linear-gradient(160deg,#FCFDF8,#EAF0E0)", ink:"#24382A", sub:"#5B6B5D", by:"#38663F", body:["#D5E1C9","#BDCFAE"], flap:["#C5D5B6","#A9C098"], inside:"#6E8A66" },
   { id:"lembut",   label:"Lembut",   mood:"Pastel, manis",          edge:"repeating-linear-gradient(135deg,#C9DDF5 0 16px,#FFFFFF 16px 26px,#F7D3E0 26px 42px,#FFFFFF 42px 52px)", paper:"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='%238E7CC3' fill-opacity='.2'%3E%3Cpath d='M20 8l3 9 9 3-9 3-3 9-3-9-9-3 9-3z'/%3E%3Ccircle cx='64' cy='60' r='5'/%3E%3C/g%3E%3C/svg%3E\"),linear-gradient(160deg,#FFFFFF,#F3EEFB)", ink:"#3E3560", sub:"#6C6488", by:"#7A4B9E", body:["#E6DDF5","#D5C8EC"], flap:["#DCD0F0","#C7B6E4"], inside:"#9A86BF" },
   { id:"tenang",   label:"Tenang",   mood:"Sederhana, khidmat",     edge:"#8A929C", paper:"linear-gradient(160deg,#FFFFFF,#F1F2F4)", ink:"#2C3138", sub:"#666D77", by:"#3E4751", body:["#E4E7EB","#D2D7DD"], flap:["#D9DDE2","#C3C9D1"], inside:"#8F98A3" },
+  // Bukan amplop: digambar CapsuleArt, warnanya dari sini hanya dipakai untuk tulisannya.
+  { id:"kapsul",   label:"Kapsul",   mood:"Surat digulung, diikat tali, lalu dikunci di dalam kapsul. Saat waktunya tiba, koinnya berputar dan kapsulnya terbuka.", edge:"#18284A", paper:"#FFFAEE", ink:"#17130E", sub:"#6B6257", by:"#8A6418", body:["#3B588C","#18284A"], flap:["#FFE9A8","#A87922"], inside:"#0A1430" },
 ];
 const envelopeOf = id => ENVELOPES.find(e=>e.id===id) || ENVELOPES[0];
+const isCapsule = id => envelopeOf(id).id==="kapsul";
 const envelopeVars = e => ({ "--e-edge":e.edge, "--e-paper":e.paper, "--e-ink":e.ink, "--e-sub":e.sub, "--e-by":e.by, "--e-b1":e.body[0], "--e-b2":e.body[1], "--e-f1":e.flap[0], "--e-f2":e.flap[1], "--e-in":e.inside });
 // Saran amplop dari tema dan penerima. Duka dan cinta mengikuti tema; surat kantor selalu Resmi kecuali tema pesta.
 const THEME_ENVELOPE = { birthday:"ceria", surprise:"ceria", christmas:"ceria", love:"romantis", anniversary:"romantis", sympathy:"tenang", newbaby:"lembut", friendship:"lembut", graduation:"elegan", achievement:"elegan", promotion:"elegan", lebaran:"alam", hajj:"alam", mothersday:"lembut", fathersday:"elegan", teachersday:"ceria", fasting:"alam", iftar:"alam", newhouse:"alam", motivation:"alam" };
@@ -1382,12 +1444,17 @@ function EnvelopePicker({ form, avatar, onPick }) {
   const suggested = suggestEnvelope(form);
   const current = form.envelope || suggested;
   const [trying,setTrying]=useState(false);
-  useEffect(()=>{ if(!trying) return; const t=setTimeout(()=>setTrying(false),LETTER_MS+900); return()=>clearTimeout(t); },[trying]);
+  useEffect(()=>{ if(!trying) return; const t=setTimeout(()=>setTrying(false),openMs(current)+900); return()=>clearTimeout(t); },[trying,current]);
   const pick = id => { setTrying(false); onPick(id); };
+  const capsule = envelopeOf("kapsul"), sender = letterSender({...form, from:form.from.trim()||"Nama Kamu"});
   return (
     <>
       <div className="ev-grid">
-        {ENVELOPES.map(e=>(
+        <button type="button" className={`ev-opt ev-wide ${current===capsule.id?"on":""}`} aria-pressed={current===capsule.id} onClick={()=>pick(capsule.id)}>
+          <span className="kp-mini" aria-hidden="true"><CapsuleArt seal={avatar} by={sender}/></span>
+          <span><span className="ev-l">{capsule.label}</span><span className="ev-m">{capsule.mood}</span></span>
+        </button>
+        {ENVELOPES.filter(e=>e!==capsule).map(e=>(
           <button type="button" key={e.id} className={`ev-opt ${current===e.id?"on":""}`} style={envelopeVars(e)} aria-pressed={current===e.id} onClick={()=>pick(e.id)}>
             <span className="ev-mini" aria-hidden="true"><span/></span>
             <span className="ev-l">{e.label}</span>
@@ -1397,7 +1464,7 @@ function EnvelopePicker({ form, avatar, onPick }) {
         ))}
       </div>
       <div className="ev-prev">
-        <LetterEnvelope key={current} style={current} to={form.to.trim()||"Nama Penerima"} by={letterSender({...form, from:form.from.trim()||"Nama Kamu"})} stamp={THEME_PHOTOS[form.theme]||THEME_HERO_FALLBACK} seal={avatar} open={trying} onOpen={()=>setTrying(true)} hint="Ketuk untuk mencoba animasinya" still/>
+        <LetterEnvelope key={current} style={current} to={form.to.trim()||"Nama Penerima"} by={sender} stamp={THEME_PHOTOS[form.theme]||THEME_HERO_FALLBACK} seal={avatar} open={trying} onOpen={()=>setTrying(true)} hint="Ketuk untuk mencoba animasinya" still/>
       </div>
     </>
   );
@@ -1446,16 +1513,107 @@ function WaitingRoom({ capsule, cd }) {
 
 // Lama animasi buka surat (ms); harus sama dengan akhir animasi .lt-letter di CSS.
 const LETTER_MS = 3300;
+// Kapsul punya lebih banyak adegan; harus sama dengan akhir animasi .kp-paper di CSS, ditambah jeda untuk melihat suratnya terbentang.
+const CAPSULE_MS = 5300;
+const openMs = style => isCapsule(style) ? CAPSULE_MS : LETTER_MS;
 const lessMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+// Gambar kapsul mengikuti logo: ujung biru tua, gelang emas, kaca, dan surat tergulung di dalamnya. Koordinatnya 560 x 300, pusatnya 280,150.
+// Koin memegang palang yang menahan kedua belahan. Diputar 450 derajat, palangnya sejajar dengan sambungan dan kapsulnya bisa terbuka.
+const CAP_LOOPS = ["M280 147C262 116 226 98 216 116C208 132 246 146 280 150","M280 147C298 116 334 98 344 116C352 132 314 146 280 150"];
+const CAP_TAILS = [["kp-tail-l","M279 151C268 170 258 180 250 206"],["kp-tail-r","M281 151C292 168 300 184 312 202"]];
+const Cord = ({ d, cls="" }) => <>{[["#5E1512",7],["#A8322B",5],["#D9766C",1.4]].map(([c,w])=><path key={w} className={`kp-cord ${cls}`} d={d} pathLength="1" fill="none" stroke={c} strokeWidth={w} strokeLinecap="round"/>)}</>;
+const Rolled = ({ cls }) => (
+  <g className={cls}>
+    <path d="M146 104A12 46 0 0 0 146 196H414A12 46 0 0 0 414 104Z" fill="url(#kp-sheet)"/>
+    <path d="M135 166C210 161 330 172 408 166" fill="none" stroke="#A98449" strokeOpacity=".55" strokeWidth="1.6"/>
+    <path d="M135 168.500C210 163.500 330 174.500 408 168.500" fill="none" stroke="#FFF8E6" strokeOpacity=".7" strokeWidth="1.4"/>
+    <ellipse cx="414" cy="150" rx="12" ry="46" fill="#E8CF9C" stroke="#B08B4F" strokeWidth="1.2"/>
+    <ellipse cx="414.500" cy="151" rx="8.500" ry="33" fill="#D7B87F" stroke="#A07A40" strokeWidth="1.2"/>
+    <ellipse cx="415" cy="152" rx="5" ry="20" fill="#B8935A" stroke="#8A6630" strokeWidth="1.2"/>
+  </g>
+);
+const CapHalf = ({ cls, flip }) => (
+  <g className={cls}><g transform={flip?"translate(560 0) scale(-1 1)":undefined}>
+    <rect x="124" y="78" width="146" height="144" fill="url(#kp-glass)"/>
+    <path d="M130 92H262" stroke="#fff" strokeOpacity=".85" strokeWidth="7" strokeLinecap="round"/>
+    <path d="M130 105H236" stroke="#fff" strokeOpacity=".4" strokeWidth="2.500" strokeLinecap="round"/>
+    <path d="M130 211H262" stroke="#fff" strokeOpacity=".45" strokeWidth="3" strokeLinecap="round"/>
+    <path d="M124 78.500H270M124 221.500H270" stroke="#6E83A6" strokeOpacity=".7" strokeWidth="1.500"/>
+    <path d="M116 76H96A74 74 0 0 0 96 224H116Z" fill="url(#kp-navy)"/>
+    <path d="M44 122C52 100 70 88 100 87" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="7" strokeLinecap="round"/>
+    <path d="M52 192C64 207 80 213 102 213" fill="none" stroke="#7F9BCB" strokeOpacity=".4" strokeWidth="3" strokeLinecap="round"/>
+    <rect x="110" y="73" width="16" height="154" rx="4" fill="url(#kp-gold)"/>
+    <path d="M115 74V226M121 74V226" stroke="#7A5210" strokeOpacity=".45" strokeWidth="1"/>
+    <rect x="264" y="72" width="16" height="156" rx="3" fill="url(#kp-gold)"/>
+    <path d="M269 73V227" stroke="#7A5210" strokeOpacity=".45" strokeWidth="1"/>
+    <rect x="279" y="72" width="1.200" height="156" fill="#5E3E0A"/>
+    <rect x="214" y="134" width="19" height="32" rx="5" fill="url(#kp-gold)" stroke="#8A5E14" strokeWidth="1"/>
+  </g></g>
+);
+function CapsuleArt({ seal, by, to }) {
+  return (
+    <span className="kp-stage">
+      <svg viewBox="0 0 560 300" focusable="false">
+        <defs>
+          <linearGradient id="kp-navy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2C4675"/><stop offset=".2" stopColor="#3B588C"/><stop offset=".45" stopColor="#18284A"/><stop offset=".82" stopColor="#0A1430"/><stop offset="1" stopColor="#26406F"/></linearGradient>
+          <linearGradient id="kp-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#A87922"/><stop offset=".16" stopColor="#FFE9A8"/><stop offset=".4" stopColor="#D7A33C"/><stop offset=".76" stopColor="#8A5E14"/><stop offset="1" stopColor="#D9AE55"/></linearGradient>
+          <linearGradient id="kp-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#C9D8EE" stopOpacity=".75"/><stop offset=".22" stopColor="#fff" stopOpacity=".32"/><stop offset=".55" stopColor="#DCE7F6" stopOpacity=".1"/><stop offset=".85" stopColor="#9FB4D4" stopOpacity=".3"/><stop offset="1" stopColor="#6E88B2" stopOpacity=".6"/></linearGradient>
+          <linearGradient id="kp-sheet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#DDC28D"/><stop offset=".2" stopColor="#FFF6DF"/><stop offset=".48" stopColor="#F6E5BE"/><stop offset=".84" stopColor="#CFAE74"/><stop offset="1" stopColor="#B8935A"/></linearGradient>
+          <radialGradient id="kp-face" cx=".35" cy=".28" r=".85"><stop offset="0" stopColor="#FFF0BD"/><stop offset=".4" stopColor="#E3B451"/><stop offset="1" stopColor="#94661A"/></radialGradient>
+          <radialGradient id="kp-light"><stop offset="0" stopColor="#FFF7D6"/><stop offset=".35" stopColor="#FFDF8C" stopOpacity=".75"/><stop offset="1" stopColor="#FFD56B" stopOpacity="0"/></radialGradient>
+          <radialGradient id="kp-dark"><stop offset="0" stopColor="#271C0C" stopOpacity=".34"/><stop offset="1" stopColor="#271C0C" stopOpacity="0"/></radialGradient>
+          <clipPath id="kp-round"><circle cx="280" cy="150" r="28"/></clipPath>
+        </defs>
+        <ellipse className="kp-shade" cx="280" cy="252" rx="236" ry="20" fill="url(#kp-dark)"/>
+        <g className="kp-l"><rect x="118" y="78" width="162" height="144" fill="#B9C9E2" fillOpacity=".4"/></g>
+        <g className="kp-r"><rect x="280" y="78" width="162" height="144" fill="#B9C9E2" fillOpacity=".4"/></g>
+      </svg>
+      {to && <span className="kp-paper"><b>Untuk {to}</b><i/><i/><i/><i/><i/></span>}
+      <svg viewBox="0 0 560 300" focusable="false">
+        <g className="kp-glow"><ellipse cx="280" cy="150" rx="190" ry="150" fill="url(#kp-light)"/></g>
+        <g className="kp-roll">
+          <Rolled cls="kp-spare"/>
+          <Rolled cls="kp-main"/>
+          <g className="kp-string">
+            {[274,283,292].map(x=><Cord key={x} d={`M${x} 104A12 46 0 0 0 ${x} 196`}/>)}
+            {CAP_TAILS.map(([c,d])=><g key={c} className={c}><Cord d={d}/></g>)}
+            {CAP_LOOPS.map(d=><Cord key={d} d={d} cls="kp-loop"/>)}
+            <ellipse cx="280" cy="149" rx="9" ry="7.500" fill="#A8322B" stroke="#5E1512" strokeWidth="1.500"/>
+          </g>
+        </g>
+        <g className="kp-whole">
+          <CapHalf cls="kp-l"/><CapHalf cls="kp-r" flip/>
+          <g className="kp-coin">
+            <ellipse cx="280" cy="155" rx="43" ry="42" fill="#271C0C" fillOpacity=".3"/>
+            <g className="kp-turn">
+              <rect x="219" y="142" width="122" height="16" rx="8" fill="#C08F31" stroke="#7A5210" strokeWidth="1.500"/>
+              <path d="M227 146.500H333" stroke="#FFE9A8" strokeOpacity=".7" strokeWidth="2" strokeLinecap="round"/>
+            </g>
+            <circle cx="280" cy="150" r="41" fill="url(#kp-face)" stroke="#8A5E14" strokeWidth="1.500"/>
+            <g className="kp-turn">
+              <circle cx="280" cy="150" r="36.500" fill="none" stroke="#7A5210" strokeOpacity=".5" strokeWidth="6" strokeDasharray="1.700 3.030"/>
+              <circle cx="280" cy="150" r="30" fill="none" stroke="#8A5E14" strokeWidth="1.500"/>
+              {seal ? <image href={seal} x="252" y="122" width="56" height="56" preserveAspectRatio="xMidYMid slice" clipPath="url(#kp-round)"/>
+                : <><text x="280" y="160.200" textAnchor="middle" className="kp-ini" fill="#FFE9A8">{initials(by)}</text><text x="280" y="159" textAnchor="middle" className="kp-ini" fill="#5E3E0A">{initials(by)}</text></>}
+            </g>
+          </g>
+        </g>
+      </svg>
+    </span>
+  );
+}
 function LetterEnvelope({ style, to, by, stamp, onStampError, seal, open, onOpen, hint, still, locked }) {
-  const ref = useRef();
+  const ref = useRef(), capsule = isCapsule(style);
   const [knocks,setKnocks]=useState(0);
   useEffect(()=>{ if(open && !still && ref.current) ref.current.scrollIntoView({ block:"center", behavior:lessMotion()?"auto":"smooth" }); },[open,still]);
   return (
     <div className={`lt-scene ${open?"is-open":""}`} style={envelopeVars(envelopeOf(style))} ref={ref}>
       <div className="lt-float">
         <button type="button" className="lt-btn" onClick={locked?()=>setKnocks(n=>n+1):onOpen} disabled={open} aria-label={`${to}, kamu dapat surat dari ${by}. ${locked?"Masih terkunci":"Buka surat"}`}>
-          <span key={knocks} className={`lt-card ${knocks?"lt-knock":""}`} aria-hidden="true">
+          {capsule ? <span key={knocks} className={`kp-card ${open?"":knocks?"kp-stuck":locked?"":"kp-idle"}`} aria-hidden="true">
+            <span className="kp-text"><span className="lt-to">{to},</span><span className="lt-line">kamu dapat surat dari</span><span className="lt-by">{by}</span></span>
+            <CapsuleArt seal={seal} by={by} to={to}/>
+          </span> : <span key={knocks} className={`lt-card ${knocks?"lt-knock":""}`} aria-hidden="true">
             <span className="lt-face lt-front">
               <span className="lt-paper-in">
                 <span className="lt-brand">Capsule<em>Me</em></span>
@@ -1474,10 +1632,10 @@ function LetterEnvelope({ style, to, by, stamp, onStampError, seal, open, onOpen
               <span className="lt-flap"/>
               <span className="lt-seal">{seal ? <img src={seal} alt=""/> : initials(by)}</span>
             </span>
-          </span>
+          </span>}
         </button>
       </div>
-      <div className="lt-hint" aria-live="polite">{open ? "Membuka surat…" : locked&&knocks ? KNOCK_LINES[(knocks-1)%KNOCK_LINES.length] : hint||"Ketuk surat untuk membukanya"}</div>
+      <div className="lt-hint" aria-live="polite">{open ? (capsule?"Membuka kapsul…":"Membuka surat…") : locked&&knocks ? KNOCK_LINES[(knocks-1)%KNOCK_LINES.length] : hint||(capsule?"Ketuk kapsul untuk membukanya":"Ketuk surat untuk membukanya")}</div>
     </div>
   );
 }
@@ -1514,9 +1672,9 @@ function ReceiverPage({ capsule, onBack, onUnlock }) {
   // Animasi surat selesai -> tampilkan isi pesan dari atas halaman.
   useEffect(()=>{
     if (phase!=="opening") return;
-    const t=setTimeout(()=>{ setPhase("opened"); window.scrollTo(0,0); }, lessMotion()?300:LETTER_MS);
+    const t=setTimeout(()=>{ setPhase("opened"); window.scrollTo(0,0); }, lessMotion()?300:openMs(capsule.envelope));
     return()=>clearTimeout(t);
-  },[phase]);
+  },[phase,capsule.envelope]);
 
   const senderLabel = capsule.company || rtOf(capsule).label;
   // Foto hero mengikuti tema capsule; tema tanpa foto memakai foto kapsul CapsuleMe.
@@ -1716,7 +1874,7 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
       </div>
 
       <div className="card" style={{animationDelay:".1s"}}>
-        <div className="card-ttl">✉️ Amplop</div><div className="card-sub">Pilih sesuai suasana. Saran mengikuti tema dan penerimamu.</div>
+        <div className="card-ttl">✉️ Amplop atau kapsul</div><div className="card-sub">Pilih sesuai suasana. Saran mengikuti tema dan penerimamu.</div>
         <EnvelopePicker form={form} avatar={avatar} onPick={id=>setForm(f=>({...f,envelope:id}))}/>
       </div>
 
