@@ -16,7 +16,7 @@ const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "we
 const RECIPIENT_TYPES = ["customer", "company", "family", "friend", "partner", "personal"];
 // Kolom tambahan (migrasi 2026-12): kalau belum ada di tabel, capsule tetap disimpan tanpa kolom ini.
 const OPTIONAL_COLUMNS = ["from_name", "company", "sender_avatar", "envelope", "teaser"];
-const ENVELOPES = ["klasik", "romantis", "ceria", "resmi", "elegan", "alam", "lembut", "tenang", "kapsul"];
+const ENVELOPES = ["klasik", "romantis", "ceria", "resmi", "elegan", "alam", "lembut", "tenang", "kapsul", "botol"];
 
 function parseImages(list) {
   if (!Array.isArray(list)) return { images: [] };

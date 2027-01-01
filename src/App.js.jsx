@@ -961,6 +961,26 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .ev-wide>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0;}
 .kp-mini{flex:0 0 auto;width:148px;}
 .kp-mini .kp-stage{margin-top:0;}
+/* Botol: sumbat digoyang sampai lepas -> botol ditarik, surat gulung meluncur lewat lehernya -> sesudah itu sama dengan kapsul. Akhirnya juga CAPSULE_MS. */
+.kp-stage g.bt-cork{transform-origin:466px 150px;}
+.kp-stage g.bt-tag{transform-origin:424px 188px;}
+.bt-slip{transform:translateX(-84px);}
+.bt-lift{transform:translateY(28px);}
+.bt-slip .kp-roll{transform:scale(.7);}
+.kp-idle .bt-tag{animation:kpHint 5s 1.5s ease-in-out infinite;}
+.kp-stuck .bt-tag{animation:kpStuck .55s ease-in-out;}
+.kp-stuck .bt-cork{animation:btStuck .55s ease-in-out;}
+.is-open .bt-cork{animation:btCork 1.5s .1s linear forwards;}
+.is-open .bt-tag{animation:kpStuck .6s .25s ease-in-out 2;}
+.is-open .bt-lift{animation:btLevel .5s 1.3s ease-in-out forwards;}
+.is-open .bt-glass{animation:btAway 1.15s 1.5s cubic-bezier(.5,0,.3,1) forwards;}
+.is-open .bt-slip{animation:btLevel 1.15s 1.5s cubic-bezier(.5,0,.3,1) forwards;}
+.is-open .bt-slip .kp-roll{animation:btRoll .65s 2.2s cubic-bezier(.5,0,.25,1) forwards;}
+@keyframes btStuck{0%,100%{transform:none;}25%{transform:translateX(5px) rotate(-3deg);}55%{transform:translateX(3px) rotate(3deg);}80%{transform:translateX(1px);}}
+@keyframes btCork{0%{transform:none;opacity:1;}14%{transform:translateX(3px) rotate(-3deg);}28%{transform:translateX(7px) rotate(3deg);}42%{transform:translateX(11px) rotate(-3deg);}56%{transform:translateX(16px) rotate(2deg);}68%{transform:translateX(18px);opacity:1;}80%{transform:translate(64px,-46px) rotate(38deg);opacity:1;}100%{transform:translate(112px,-34px) rotate(96deg);opacity:0;}}
+@keyframes btLevel{to{transform:none;}}
+@keyframes btAway{0%{transform:none;opacity:1;}60%{opacity:1;}100%{transform:translateX(-345px);opacity:0;}}
+@keyframes btRoll{to{transform:translateY(-35px) scale(1.55);}}
 @media(max-width:768px){.kp-paper b,.ev-prev .kp-paper b{font-size:17px;}.kp-mini{width:112px;}.ev-wide{gap:12px;padding:10px 12px;}}
 @media(prefers-reduced-motion:reduce){.kp-card,.kp-text,.kp-stage,.kp-stage *{animation:none!important;transition:none;}}
 .suc-box.sent{max-width:400px;}
@@ -1425,9 +1445,12 @@ const ENVELOPES = [
   { id:"tenang",   label:"Tenang",   mood:"Sederhana, khidmat",     edge:"#8A929C", paper:"linear-gradient(160deg,#FFFFFF,#F1F2F4)", ink:"#2C3138", sub:"#666D77", by:"#3E4751", body:["#E4E7EB","#D2D7DD"], flap:["#D9DDE2","#C3C9D1"], inside:"#8F98A3" },
   // Bukan amplop: digambar CapsuleArt, warnanya dari sini hanya dipakai untuk tulisannya.
   { id:"kapsul",   label:"Kapsul",   mood:"Surat digulung, diikat tali, lalu dikunci di dalam kapsul. Saat waktunya tiba, koinnya berputar dan kapsulnya terbuka.", edge:"#18284A", paper:"#FFFAEE", ink:"#17130E", sub:"#6B6257", by:"#8A6418", body:["#3B588C","#18284A"], flap:["#FFE9A8","#A87922"], inside:"#0A1430" },
+  // Sama, digambar BottleArt.
+  { id:"botol",    label:"Botol kaca", mood:"Surat digulung, diikat tali, lalu disimpan di botol kaca bening bersumbat gabus. Saat waktunya tiba, sumbatnya lepas dan suratnya meluncur keluar.", edge:"#8FA9B5", paper:"#FFFAEE", ink:"#17130E", sub:"#6B6257", by:"#8A6418", body:["#E4EFF3","#8FA9B5"], flap:["#EBC792","#8D5E2C"], inside:"#5E7987" },
 ];
 const envelopeOf = id => ENVELOPES.find(e=>e.id===id) || ENVELOPES[0];
-const isCapsule = id => envelopeOf(id).id==="kapsul";
+// Gaya surat gulung: id -> gambarnya. Yang tidak ada di sini digambar sebagai amplop.
+const rollArt = id => ({ kapsul:CapsuleArt, botol:BottleArt })[envelopeOf(id).id];
 const envelopeVars = e => ({ "--e-edge":e.edge, "--e-paper":e.paper, "--e-ink":e.ink, "--e-sub":e.sub, "--e-by":e.by, "--e-b1":e.body[0], "--e-b2":e.body[1], "--e-f1":e.flap[0], "--e-f2":e.flap[1], "--e-in":e.inside });
 // Saran amplop dari tema dan penerima. Duka dan cinta mengikuti tema; surat kantor selalu Resmi kecuali tema pesta.
 const THEME_ENVELOPE = { birthday:"ceria", surprise:"ceria", christmas:"ceria", love:"romantis", anniversary:"romantis", sympathy:"tenang", newbaby:"lembut", friendship:"lembut", graduation:"elegan", achievement:"elegan", promotion:"elegan", lebaran:"alam", hajj:"alam", mothersday:"lembut", fathersday:"elegan", teachersday:"ceria", fasting:"alam", iftar:"alam", newhouse:"alam", motivation:"alam" };
@@ -1446,15 +1469,17 @@ function EnvelopePicker({ form, avatar, onPick }) {
   const [trying,setTrying]=useState(false);
   useEffect(()=>{ if(!trying) return; const t=setTimeout(()=>setTrying(false),openMs(current)+900); return()=>clearTimeout(t); },[trying,current]);
   const pick = id => { setTrying(false); onPick(id); };
-  const capsule = envelopeOf("kapsul"), sender = letterSender({...form, from:form.from.trim()||"Nama Kamu"});
+  const sender = letterSender({...form, from:form.from.trim()||"Nama Kamu"});
   return (
     <>
       <div className="ev-grid">
-        <button type="button" className={`ev-opt ev-wide ${current===capsule.id?"on":""}`} aria-pressed={current===capsule.id} onClick={()=>pick(capsule.id)}>
-          <span className="kp-mini" aria-hidden="true"><CapsuleArt seal={avatar} by={sender}/></span>
-          <span><span className="ev-l">{capsule.label}</span><span className="ev-m">{capsule.mood}</span></span>
-        </button>
-        {ENVELOPES.filter(e=>e!==capsule).map(e=>(
+        {ENVELOPES.filter(e=>rollArt(e.id)).map(e=>{ const Art=rollArt(e.id); return (
+          <button type="button" key={e.id} className={`ev-opt ev-wide ${current===e.id?"on":""}`} aria-pressed={current===e.id} onClick={()=>pick(e.id)}>
+            <span className="kp-mini" aria-hidden="true"><Art seal={avatar} by={sender}/></span>
+            <span><span className="ev-l">{e.label}</span><span className="ev-m">{e.mood}</span></span>
+          </button>
+        ); })}
+        {ENVELOPES.filter(e=>!rollArt(e.id)).map(e=>(
           <button type="button" key={e.id} className={`ev-opt ${current===e.id?"on":""}`} style={envelopeVars(e)} aria-pressed={current===e.id} onClick={()=>pick(e.id)}>
             <span className="ev-mini" aria-hidden="true"><span/></span>
             <span className="ev-l">{e.label}</span>
@@ -1513,9 +1538,9 @@ function WaitingRoom({ capsule, cd }) {
 
 // Lama animasi buka surat (ms); harus sama dengan akhir animasi .lt-letter di CSS.
 const LETTER_MS = 3300;
-// Kapsul punya lebih banyak adegan; harus sama dengan akhir animasi .kp-paper di CSS, ditambah jeda untuk melihat suratnya terbentang.
+// Kapsul dan botol punya lebih banyak adegan; harus sama dengan akhir animasi .kp-paper di CSS, ditambah jeda untuk melihat suratnya terbentang.
 const CAPSULE_MS = 5300;
-const openMs = style => isCapsule(style) ? CAPSULE_MS : LETTER_MS;
+const openMs = style => rollArt(style) ? CAPSULE_MS : LETTER_MS;
 const lessMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 // Gambar kapsul mengikuti logo: ujung biru tua, gelang emas, kaca, dan surat tergulung di dalamnya. Koordinatnya 560 x 300, pusatnya 280,150.
 // Koin memegang palang yang menahan kedua belahan. Diputar 450 derajat, palangnya sejajar dengan sambungan dan kapsulnya bisa terbuka.
@@ -1550,6 +1575,28 @@ const CapHalf = ({ cls, flip }) => (
     <rect x="214" y="134" width="19" height="32" rx="5" fill="url(#kp-gold)" stroke="#8A5E14" strokeWidth="1"/>
   </g></g>
 );
+// Dipakai kapsul dan botol: warna gulungan, gulungan yang diikat tali, dan surat yang sudah terbentang.
+const RollPaint = () => (
+  <>
+    <linearGradient id="kp-sheet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#DDC28D"/><stop offset=".2" stopColor="#FFF6DF"/><stop offset=".48" stopColor="#F6E5BE"/><stop offset=".84" stopColor="#CFAE74"/><stop offset="1" stopColor="#B8935A"/></linearGradient>
+    <radialGradient id="kp-face" cx=".35" cy=".28" r=".85"><stop offset="0" stopColor="#FFF0BD"/><stop offset=".4" stopColor="#E3B451"/><stop offset="1" stopColor="#94661A"/></radialGradient>
+    <radialGradient id="kp-light"><stop offset="0" stopColor="#FFF7D6"/><stop offset=".35" stopColor="#FFDF8C" stopOpacity=".75"/><stop offset="1" stopColor="#FFD56B" stopOpacity="0"/></radialGradient>
+    <radialGradient id="kp-dark"><stop offset="0" stopColor="#271C0C" stopOpacity=".34"/><stop offset="1" stopColor="#271C0C" stopOpacity="0"/></radialGradient>
+  </>
+);
+const TiedRoll = () => (
+  <g className="kp-roll">
+    <Rolled cls="kp-spare"/>
+    <Rolled cls="kp-main"/>
+    <g className="kp-string">
+      {[274,283,292].map(x=><Cord key={x} d={`M${x} 104A12 46 0 0 0 ${x} 196`}/>)}
+      {CAP_TAILS.map(([c,d])=><g key={c} className={c}><Cord d={d}/></g>)}
+      {CAP_LOOPS.map(d=><Cord key={d} d={d} cls="kp-loop"/>)}
+      <ellipse cx="280" cy="149" rx="9" ry="7.500" fill="#A8322B" stroke="#5E1512" strokeWidth="1.500"/>
+    </g>
+  </g>
+);
+const Unrolled = ({ to }) => <span className="kp-paper"><b>Untuk {to}</b><i/><i/><i/><i/><i/></span>;
 function CapsuleArt({ seal, by, to }) {
   return (
     <span className="kp-stage">
@@ -1558,29 +1605,17 @@ function CapsuleArt({ seal, by, to }) {
           <linearGradient id="kp-navy" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2C4675"/><stop offset=".2" stopColor="#3B588C"/><stop offset=".45" stopColor="#18284A"/><stop offset=".82" stopColor="#0A1430"/><stop offset="1" stopColor="#26406F"/></linearGradient>
           <linearGradient id="kp-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#A87922"/><stop offset=".16" stopColor="#FFE9A8"/><stop offset=".4" stopColor="#D7A33C"/><stop offset=".76" stopColor="#8A5E14"/><stop offset="1" stopColor="#D9AE55"/></linearGradient>
           <linearGradient id="kp-glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#C9D8EE" stopOpacity=".75"/><stop offset=".22" stopColor="#fff" stopOpacity=".32"/><stop offset=".55" stopColor="#DCE7F6" stopOpacity=".1"/><stop offset=".85" stopColor="#9FB4D4" stopOpacity=".3"/><stop offset="1" stopColor="#6E88B2" stopOpacity=".6"/></linearGradient>
-          <linearGradient id="kp-sheet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#DDC28D"/><stop offset=".2" stopColor="#FFF6DF"/><stop offset=".48" stopColor="#F6E5BE"/><stop offset=".84" stopColor="#CFAE74"/><stop offset="1" stopColor="#B8935A"/></linearGradient>
-          <radialGradient id="kp-face" cx=".35" cy=".28" r=".85"><stop offset="0" stopColor="#FFF0BD"/><stop offset=".4" stopColor="#E3B451"/><stop offset="1" stopColor="#94661A"/></radialGradient>
-          <radialGradient id="kp-light"><stop offset="0" stopColor="#FFF7D6"/><stop offset=".35" stopColor="#FFDF8C" stopOpacity=".75"/><stop offset="1" stopColor="#FFD56B" stopOpacity="0"/></radialGradient>
-          <radialGradient id="kp-dark"><stop offset="0" stopColor="#271C0C" stopOpacity=".34"/><stop offset="1" stopColor="#271C0C" stopOpacity="0"/></radialGradient>
+          <RollPaint/>
           <clipPath id="kp-round"><circle cx="280" cy="150" r="28"/></clipPath>
         </defs>
         <ellipse className="kp-shade" cx="280" cy="252" rx="236" ry="20" fill="url(#kp-dark)"/>
         <g className="kp-l"><rect x="118" y="78" width="162" height="144" fill="#B9C9E2" fillOpacity=".4"/></g>
         <g className="kp-r"><rect x="280" y="78" width="162" height="144" fill="#B9C9E2" fillOpacity=".4"/></g>
       </svg>
-      {to && <span className="kp-paper"><b>Untuk {to}</b><i/><i/><i/><i/><i/></span>}
+      {to && <Unrolled to={to}/>}
       <svg viewBox="0 0 560 300" focusable="false">
         <g className="kp-glow"><ellipse cx="280" cy="150" rx="190" ry="150" fill="url(#kp-light)"/></g>
-        <g className="kp-roll">
-          <Rolled cls="kp-spare"/>
-          <Rolled cls="kp-main"/>
-          <g className="kp-string">
-            {[274,283,292].map(x=><Cord key={x} d={`M${x} 104A12 46 0 0 0 ${x} 196`}/>)}
-            {CAP_TAILS.map(([c,d])=><g key={c} className={c}><Cord d={d}/></g>)}
-            {CAP_LOOPS.map(d=><Cord key={d} d={d} cls="kp-loop"/>)}
-            <ellipse cx="280" cy="149" rx="9" ry="7.500" fill="#A8322B" stroke="#5E1512" strokeWidth="1.500"/>
-          </g>
-        </g>
+        <TiedRoll/>
         <g className="kp-whole">
           <CapHalf cls="kp-l"/><CapHalf cls="kp-r" flip/>
           <g className="kp-coin">
@@ -1602,17 +1637,74 @@ function CapsuleArt({ seal, by, to }) {
     </span>
   );
 }
+// Botol kaca bening yang rebah, lehernya di kanan. Surat gulungnya dikecilkan supaya muat lewat leher; ukuran dan letak akhirnya sama dengan di kapsul.
+const BOTTLE = "M60 72H322C366 72 380 106 418 110H474V190H418C380 194 366 228 322 228H60A26 26 0 0 1 34 202V98A26 26 0 0 1 60 72Z";
+function BottleArt({ seal, by, to }) {
+  return (
+    <span className="kp-stage">
+      <svg viewBox="0 0 560 300" focusable="false">
+        <defs>
+          <linearGradient id="bt-clear" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7C97A5" stopOpacity=".5"/><stop offset=".08" stopColor="#DCE9EE" stopOpacity=".34"/><stop offset=".2" stopColor="#fff" stopOpacity=".08"/><stop offset=".8" stopColor="#fff" stopOpacity="0"/><stop offset=".93" stopColor="#B9CDD6" stopOpacity=".3"/><stop offset="1" stopColor="#6C8897" stopOpacity=".56"/></linearGradient>
+          <linearGradient id="bt-base" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stopColor="#6C8897" stopOpacity=".62"/><stop offset=".45" stopColor="#E6F0F4" stopOpacity=".6"/><stop offset="1" stopColor="#8FA9B5" stopOpacity=".28"/></linearGradient>
+          <linearGradient id="bt-lip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8BA5B2" stopOpacity=".8"/><stop offset=".16" stopColor="#fff" stopOpacity=".9"/><stop offset=".42" stopColor="#DCE9EE" stopOpacity=".34"/><stop offset=".8" stopColor="#A9C0CA" stopOpacity=".5"/><stop offset="1" stopColor="#6C8897" stopOpacity=".8"/></linearGradient>
+          <linearGradient id="bt-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#B98549"/><stop offset=".22" stopColor="#EBC792"/><stop offset=".55" stopColor="#CF9D60"/><stop offset="1" stopColor="#8D5E2C"/></linearGradient>
+          <RollPaint/>
+          <clipPath id="bt-round"><circle cx="424" cy="220" r="23"/></clipPath>
+        </defs>
+        <ellipse className="kp-shade" cx="262" cy="245" rx="246" ry="18" fill="url(#kp-dark)"/>
+        <ellipse className="kp-shade" cx="206" cy="241" rx="128" ry="6" fill="#FFF8E0" fillOpacity=".85"/>
+        <g className="bt-glass">
+          <path d={BOTTLE} fill="#F4FAFC" fillOpacity=".34"/>
+          <ellipse cx="484" cy="150" rx="8" ry="38" fill="#7C97A5" fillOpacity=".3"/>
+        </g>
+      </svg>
+      {to && <Unrolled to={to}/>}
+      <svg viewBox="0 0 560 300" focusable="false">
+        <g className="kp-glow"><ellipse cx="280" cy="150" rx="190" ry="150" fill="url(#kp-light)"/></g>
+        <g className="bt-slip"><g className="bt-lift"><TiedRoll/></g></g>
+        <g className="bt-glass">
+          <g className="bt-cork">
+            <path d="M444 119L520 115A9 35 0 0 1 520 185L444 181A8 31 0 0 1 444 119Z" fill="url(#bt-wood)"/>
+            <path d="M458 132h7M476 146h10M462 163h9M490 129h7M494 171h9M482 176h5M500 150h6M450 150h5" stroke="#7A4E20" strokeOpacity=".5" strokeWidth="3" strokeLinecap="round"/>
+            <ellipse cx="520" cy="150" rx="9" ry="35" fill="#EBCB9A" stroke="#A87842" strokeWidth="1.2"/>
+            <path d="M518 132v5M522 150v6M517 166v4" stroke="#A87842" strokeOpacity=".7" strokeWidth="2.500" strokeLinecap="round"/>
+          </g>
+          <path d={BOTTLE} fill="url(#bt-clear)"/>
+          <path d="M60 72H68C50 96 50 204 68 228H60A26 26 0 0 1 34 202V98A26 26 0 0 1 60 72Z" fill="url(#bt-base)"/>
+          <path d="M72 80H320C360 81 376 114 416 118H464M72 220H320C360 219 376 186 416 182H464" fill="none" stroke="#fff" strokeOpacity=".6" strokeWidth="1.500"/>
+          <path d="M84 95H312" stroke="#fff" strokeOpacity=".95" strokeWidth="9" strokeLinecap="round"/>
+          <path d="M84 108H216M232 108H252" stroke="#fff" strokeOpacity=".55" strokeWidth="3" strokeLinecap="round"/>
+          <path d="M334 97C360 103 374 122 404 127M420 127H452" fill="none" stroke="#fff" strokeOpacity=".9" strokeWidth="6" strokeLinecap="round"/>
+          <path d="M84 211H300" stroke="#fff" strokeOpacity=".55" strokeWidth="3.500" strokeLinecap="round"/>
+          <path d="M336 208C360 200 374 182 408 177" fill="none" stroke="#7C97A5" strokeOpacity=".4" strokeWidth="3" strokeLinecap="round"/>
+          <path d={BOTTLE} fill="none" stroke="#5E7987" strokeOpacity=".85" strokeWidth="1.800"/>
+          <path d="M466 103A9 47 0 0 0 466 197H484A9 47 0 0 0 484 103Z" fill="url(#bt-lip)" stroke="#5E7987" strokeOpacity=".8" strokeWidth="1.500"/>
+          <path d="M484 103A9 47 0 0 0 484 197" fill="none" stroke="#fff" strokeOpacity=".8" strokeWidth="1.500"/>
+          {[415,422,429].map(x=><g key={x} fill="none" strokeLinecap="round"><path d={`M${x} 109A10 41 0 0 0 ${x} 191`} stroke="#6F5126" strokeWidth="6"/><path d={`M${x} 109A10 41 0 0 0 ${x} 191`} stroke="#D6B071" strokeWidth="4"/></g>)}
+          <g className="bt-tag">
+            <circle cx="425" cy="224" r="33" fill="#271C0C" fillOpacity=".22"/>
+            <circle cx="424" cy="220" r="33" fill="url(#kp-face)" stroke="#8A5E14" strokeWidth="1.500"/>
+            <circle cx="424" cy="220" r="25.500" fill="none" stroke="#8A5E14" strokeWidth="1.500"/>
+            <path d="M424 184V192" stroke="#6F5126" strokeWidth="5" strokeLinecap="round"/>
+            {seal ? <image href={seal} x="401" y="197" width="46" height="46" preserveAspectRatio="xMidYMid slice" clipPath="url(#bt-round)"/>
+              : <><text x="424" y="229.700" textAnchor="middle" className="kp-ini" fill="#FFE9A8">{initials(by)}</text><text x="424" y="228.500" textAnchor="middle" className="kp-ini" fill="#5E3E0A">{initials(by)}</text></>}
+          </g>
+        </g>
+      </svg>
+    </span>
+  );
+}
 function LetterEnvelope({ style, to, by, stamp, onStampError, seal, open, onOpen, hint, still, locked }) {
-  const ref = useRef(), capsule = isCapsule(style);
+  const ref = useRef(), Art = rollArt(style), thing = style==="botol" ? "botol" : Art ? "kapsul" : "surat";
   const [knocks,setKnocks]=useState(0);
   useEffect(()=>{ if(open && !still && ref.current) ref.current.scrollIntoView({ block:"center", behavior:lessMotion()?"auto":"smooth" }); },[open,still]);
   return (
     <div className={`lt-scene ${open?"is-open":""}`} style={envelopeVars(envelopeOf(style))} ref={ref}>
       <div className="lt-float">
         <button type="button" className="lt-btn" onClick={locked?()=>setKnocks(n=>n+1):onOpen} disabled={open} aria-label={`${to}, kamu dapat surat dari ${by}. ${locked?"Masih terkunci":"Buka surat"}`}>
-          {capsule ? <span key={knocks} className={`kp-card ${open?"":knocks?"kp-stuck":locked?"":"kp-idle"}`} aria-hidden="true">
+          {Art ? <span key={knocks} className={`kp-card ${open?"":knocks?"kp-stuck":locked?"":"kp-idle"}`} aria-hidden="true">
             <span className="kp-text"><span className="lt-to">{to},</span><span className="lt-line">kamu dapat surat dari</span><span className="lt-by">{by}</span></span>
-            <CapsuleArt seal={seal} by={by} to={to}/>
+            <Art seal={seal} by={by} to={to}/>
           </span> : <span key={knocks} className={`lt-card ${knocks?"lt-knock":""}`} aria-hidden="true">
             <span className="lt-face lt-front">
               <span className="lt-paper-in">
@@ -1635,7 +1727,7 @@ function LetterEnvelope({ style, to, by, stamp, onStampError, seal, open, onOpen
           </span>}
         </button>
       </div>
-      <div className="lt-hint" aria-live="polite">{open ? (capsule?"Membuka kapsul…":"Membuka surat…") : locked&&knocks ? KNOCK_LINES[(knocks-1)%KNOCK_LINES.length] : hint||(capsule?"Ketuk kapsul untuk membukanya":"Ketuk surat untuk membukanya")}</div>
+      <div className="lt-hint" aria-live="polite">{open ? `Membuka ${thing}…` : locked&&knocks ? KNOCK_LINES[(knocks-1)%KNOCK_LINES.length] : hint||`Ketuk ${thing} untuk membukanya`}</div>
     </div>
   );
 }
@@ -1874,7 +1966,7 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
       </div>
 
       <div className="card" style={{animationDelay:".1s"}}>
-        <div className="card-ttl">✉️ Amplop atau kapsul</div><div className="card-sub">Pilih sesuai suasana. Saran mengikuti tema dan penerimamu.</div>
+        <div className="card-ttl">✉️ Amplop, kapsul, atau botol</div><div className="card-sub">Pilih sesuai suasana. Saran mengikuti tema dan penerimamu.</div>
         <EnvelopePicker form={form} avatar={avatar} onPick={id=>setForm(f=>({...f,envelope:id}))}/>
       </div>
 
