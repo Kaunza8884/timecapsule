@@ -1,3 +1,5 @@
+const { missingEnv, serviceHeaders } = require("../lib/shared");
+
 const json = (statusCode, body) => ({
   statusCode,
   headers: { "Content-Type": "application/json" },
@@ -9,8 +11,7 @@ const required = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "RESEND_API_KEY",
 async function supabaseFetch(path, options = {}) {
   const base = process.env.SUPABASE_URL.replace(/\/$/, "");
   const headers = {
-    apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
-    Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+    ...serviceHeaders(),
     "Content-Type": "application/json",
     ...(options.headers || {}),
   };
@@ -54,7 +55,7 @@ async function sendEmail(capsule) {
 }
 
 exports.handler = async (event) => {
-  const missing = required.filter((key) => !process.env[key]);
+  const missing = missingEnv(required); // termasuk kunci yang ada isinya tetapi bukan kunci server
   if (missing.length) return json(501, { error: "Backend email belum dikonfigurasi", missing });
 
   const secret = process.env.SEND_EMAILS_SECRET;

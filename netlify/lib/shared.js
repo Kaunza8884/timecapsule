@@ -17,16 +17,53 @@ function parseBody(event) {
   }
 }
 
-// ── Supabase dengan kunci service_role (hanya di server).
-const configured = () => Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY);
+// ── Supabase dengan kunci server (hanya di server). Nama variabelnya tetap SUPABASE_SERVICE_ROLE_KEY. Isinya boleh dua macam:
+//   - kunci baru: sb_secret_ diikuti huruf, angka, "_" atau "-" (aturan yang sama dipakai kotak uji 4b di rancangan);
+//   - kunci lama: JWT tiga bagian yang isinya menyebut role "service_role".
+// Spasi dan baris baru di ujungnya dibuang. Isi lain dianggap belum dikonfigurasi (501) tanpa menghubungi Supabase: kunci browser
+// (sb_publishable_...), JWT anon atau authenticated, sb_secret_ tanpa isi, awalan sb_ lain, teks sembarang, dan nilai yang terpotong
+// atau berisi baris baru (fetch akan melempar galat yang memuat kuncinya utuh, dan galat itu masuk ke log).
+// Yang diperiksa hanya bentuknya, untuk menangkap salah tempel. Tanda tangan dan masa berlaku TIDAK diperiksa: itu urusan Supabase.
+const NEW_KEY = /^sb_secret_[A-Za-z0-9_-]+$/;
+const JWT_SHAPE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
+const jwtPart = (part) => {
+  try {
+    const value = JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
+    return value && typeof value === "object" ? value : {};
+  } catch {
+    return {};
+  }
+};
+const isServiceRoleJwt = (key) => {
+  if (!JWT_SHAPE.test(key)) return false;
+  const [header, payload] = key.split(".");
+  return typeof jwtPart(header).alg === "string" && jwtPart(payload).role === "service_role";
+};
+const serviceKey = () => {
+  const key = (process.env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+  return NEW_KEY.test(key) || isServiceRoleJwt(key) ? key : "";
+};
+const configured = () => Boolean(process.env.SUPABASE_URL && serviceKey());
+// Untuk daftar "missing" di jawaban 501: nama yang kosong, ditambah nama variabel kunci kalau ada isinya tetapi bukan kunci server.
+const missingEnv = (names) => names.filter((name) => !process.env[name] || (name === "SUPABASE_SERVICE_ROLE_KEY" && !serviceKey()));
+
+// Header kunci hanya ditulis di dua fungsi ini (dijaga tests/kunci-api.test.js).
+// REST (/rest/v1): kunci lama di apikey dan Authorization, persis seperti sebelumnya. Kunci baru (sb_secret_...) bukan JWT, jadi hanya di
+// apikey, sesuai dokumentasi Supabase.
+function serviceHeaders() {
+  const key = serviceKey();
+  return key.startsWith("sb_secret_") ? { apikey: key } : { apikey: key, Authorization: `Bearer ${key}` };
+}
+// Storage (/storage/v1): selalu di dua header, juga untuk kunci baru, karena server Storage mewajibkan Authorization. Supabase menerima
+// kunci baru di sana asal nilainya sama persis dengan apikey; supabase-js mengirimnya dengan cara yang sama.
+const storageHeaders = () => ({ ...serviceHeaders(), Authorization: `Bearer ${serviceKey()}` });
 
 async function supabase(path, options = {}) {
   const base = process.env.SUPABASE_URL.replace(/\/$/, "");
   const res = await fetch(`${base}/rest/v1/${path}`, {
     ...options,
     headers: {
-      apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
+      ...serviceHeaders(),
       "Content-Type": "application/json",
       ...(options.headers || {}),
     },
@@ -59,4 +96,4 @@ function verifySession(event) {
   return Number(expires) > Date.now();
 }
 
-module.exports = { json, wait, parseBody, configured, supabase, rpc, digest, createSession, verifySession };
+module.exports = { json, wait, parseBody, configured, missingEnv, serviceHeaders, storageHeaders, supabase, rpc, digest, createSession, verifySession };

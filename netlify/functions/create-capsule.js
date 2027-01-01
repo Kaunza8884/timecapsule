@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const { missingEnv, serviceHeaders, storageHeaders } = require("../lib/shared");
 
 const json = (statusCode, body) => ({
   statusCode,
@@ -48,7 +49,7 @@ function explainUpload(failure, number) {
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") return json(405, { error: "Method not allowed" });
 
-  const missing = required.filter((key) => !process.env[key]);
+  const missing = missingEnv(required); // termasuk kunci yang ada isinya tetapi bukan kunci server
   if (missing.length) return json(501, { error: "Backend belum dikonfigurasi", missing });
 
   let payload;
@@ -77,11 +78,7 @@ exports.handler = async (event) => {
   const images = parsed.images;
 
   const supabaseUrl = process.env.SUPABASE_URL.replace(/\/$/, "");
-  const auth = {
-    apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
-    Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
-  };
-  const headers = { ...auth, "Content-Type": "application/json" };
+  const headers = { ...serviceHeaders(), "Content-Type": "application/json" };
   const rpc = async (name, body) => {
     const res = await fetch(`${supabaseUrl}/rest/v1/rpc/${name}`, { method: "POST", headers, body: JSON.stringify(body) });
     if (!res.ok) return { ok: false, httpError: true, detail: await res.text() };
@@ -137,7 +134,7 @@ exports.handler = async (event) => {
   // Mengembalikan null kalau berhasil, atau { status, detail } kalau gagal (status 0 = tidak terhubung).
   const storagePost = async (path, type, body) => {
     try {
-      const res = await fetch(`${supabaseUrl}/storage/v1/${path}`, { method: "POST", headers: { ...auth, "Content-Type": type, "x-upsert": "true" }, body });
+      const res = await fetch(`${supabaseUrl}/storage/v1/${path}`, { method: "POST", headers: { ...storageHeaders(), "Content-Type": type, "x-upsert": "true" }, body });
       return res.ok ? null : { status: res.status, detail: await res.text() };
     } catch (error) {
       return { status: 0, detail: error.message };
@@ -148,7 +145,7 @@ exports.handler = async (event) => {
     if (!uploaded.length) return;
     await fetch(`${supabaseUrl}/storage/v1/object/${BUCKET}`, {
       method: "DELETE",
-      headers,
+      headers: { ...storageHeaders(), "Content-Type": "application/json" },
       body: JSON.stringify({ prefixes: uploaded }),
     }).catch(() => {});
   };
