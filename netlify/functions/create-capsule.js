@@ -17,7 +17,9 @@ const IMAGE_TYPES = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "we
 const RECIPIENT_TYPES = ["customer", "company", "family", "friend", "partner", "personal"];
 // Kolom tambahan (migrasi 2026-12): kalau belum ada di tabel, capsule tetap disimpan tanpa kolom ini.
 const OPTIONAL_COLUMNS = ["from_name", "company", "sender_avatar", "envelope", "teaser"];
-const ENVELOPES = ["klasik", "romantis", "ceria", "resmi", "elegan", "alam", "lembut", "tenang", "kapsul", "botol"];
+// Gaya surat: id pendek berhuruf kecil. Daftar gayanya hanya ada di layar (ENVELOPES di src/App.js.jsx), supaya gaya baru tidak mengubah server.
+// Layar menampilkan id yang tidak dikenalnya sebagai amplop Klasik.
+const ENVELOPE_ID = /^[a-z][a-z0-9-]{1,23}$/;
 
 function parseImages(list) {
   if (!Array.isArray(list)) return { images: [] };
@@ -124,7 +126,7 @@ exports.handler = async (event) => {
     from_name: fromName,
     company: company || null,
     sender_avatar: avatar || null,
-    envelope: ENVELOPES.includes(capsule.envelope) ? capsule.envelope : "klasik",
+    envelope: typeof capsule.envelope === "string" && ENVELOPE_ID.test(capsule.envelope) ? capsule.envelope : "klasik",
     teaser: String(capsule.teaser || "").trim().slice(0, 140) || null,
   }));
   const ids = rows.map((row) => row.id);

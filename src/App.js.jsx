@@ -1432,8 +1432,18 @@ function LinkModal({ capsule, onClose, onPreview, onNotif }) {
 }
 
 /* ═══════════════════ RECEIVER PAGE ═══════════════════ */
-// Gaya amplop. id disimpan bersama capsule (kolom envelope); daftar yang sama ada di netlify/functions/create-capsule.js.
+// Lama animasi buka surat (ms); harus sama dengan akhir animasi .lt-letter di CSS.
+const LETTER_MS = 3300;
+// Kapsul dan botol punya lebih banyak adegan; harus sama dengan akhir animasi .kp-paper di CSS, ditambah jeda untuk melihat suratnya terbentang.
+const CAPSULE_MS = 5300;
+// Gaya surat. id disimpan bersama capsule (kolom envelope). Daftar ini satu-satunya sumber: server menerima id apa pun yang bentuknya benar
+// (lihat ENVELOPE_ID di netlify/functions/create-capsule.js), dan id yang tidak dikenal layar ini tampil sebagai amplop Klasik.
 // edge = tepi, paper = kertas depan, body = badan amplop (terang, gelap), flap = penutup (terang, gelap).
+// Gaya bergambar (bukan amplop) menambah tiga isian, dan hanya itu yang membedakannya bagi kode lain:
+//   art   = komponen gambarnya; digambar di dalam .kp-stage (bidang 560 x 300) dan digerakkan CSS saat .is-open
+//   thing = sebutannya di petunjuk ("Ketuk kapsul untuk membukanya")
+//   ms    = lama semua adegannya sampai isi pesan ditampilkan; adegan di CSS harus selesai sebelum itu
+// Menambah gaya bergambar: satu baris di sini, komponen gambarnya, dan CSS-nya. Pemilih, pratinjau, halaman penerima, dan server tidak diubah.
 const ENVELOPES = [
   { id:"klasik",   label:"Klasik",   mood:"Pos udara, hangat",      edge:"repeating-linear-gradient(135deg,#C9922F 0 14px,#FFF9EF 14px 24px,#18284A 24px 38px,#FFF9EF 38px 48px)", paper:"linear-gradient(160deg,#FFFDF8,#F8EFDC)", ink:"#17130E", sub:"#6B6257", by:"#18284A", body:["#F6E9CD","#ECD9B0"], flap:["#F4E4C2","#E6CE9C"], inside:"#C9AE78" },
   { id:"romantis", label:"Romantis", mood:"Lembut, penuh cinta",    edge:"#B4234A", paper:"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='84'%3E%3Cg fill='%23B4234A' fill-opacity='.13'%3E%3Cpath d='M20 30c-9-7-13-11-13-16a7 7 0 0 1 13-4 7 7 0 0 1 13 4c0 5-4 9-13 16z'/%3E%3Cpath d='M62 72c-6-5-9-8-9-11a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 3-3 6-9 11z'/%3E%3C/g%3E%3C/svg%3E\"),linear-gradient(160deg,#FFF8F8,#FBE3E6)", ink:"#5B1027", sub:"#80515E", by:"#A11D42", body:["#F6D3D9","#EBB6C0"], flap:["#EFC0C9","#DE98A6"], inside:"#A84460" },
@@ -1443,14 +1453,11 @@ const ENVELOPES = [
   { id:"alam",     label:"Alam",     mood:"Tenang dan segar",       edge:"#5C7F5F", paper:"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cg fill='%23436B4A' fill-opacity='.13'%3E%3Cpath d='M12 40C12 20 28 12 42 12c0 18-12 30-30 28z'/%3E%3Cpath d='M56 86c0-14 11-20 22-20 0 13-9 22-22 20z'/%3E%3C/g%3E%3C/svg%3E\"),linear-gradient(160deg,#FCFDF8,#EAF0E0)", ink:"#24382A", sub:"#5B6B5D", by:"#38663F", body:["#D5E1C9","#BDCFAE"], flap:["#C5D5B6","#A9C098"], inside:"#6E8A66" },
   { id:"lembut",   label:"Lembut",   mood:"Pastel, manis",          edge:"repeating-linear-gradient(135deg,#C9DDF5 0 16px,#FFFFFF 16px 26px,#F7D3E0 26px 42px,#FFFFFF 42px 52px)", paper:"url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cg fill='%238E7CC3' fill-opacity='.2'%3E%3Cpath d='M20 8l3 9 9 3-9 3-3 9-3-9-9-3 9-3z'/%3E%3Ccircle cx='64' cy='60' r='5'/%3E%3C/g%3E%3C/svg%3E\"),linear-gradient(160deg,#FFFFFF,#F3EEFB)", ink:"#3E3560", sub:"#6C6488", by:"#7A4B9E", body:["#E6DDF5","#D5C8EC"], flap:["#DCD0F0","#C7B6E4"], inside:"#9A86BF" },
   { id:"tenang",   label:"Tenang",   mood:"Sederhana, khidmat",     edge:"#8A929C", paper:"linear-gradient(160deg,#FFFFFF,#F1F2F4)", ink:"#2C3138", sub:"#666D77", by:"#3E4751", body:["#E4E7EB","#D2D7DD"], flap:["#D9DDE2","#C3C9D1"], inside:"#8F98A3" },
-  // Bukan amplop: digambar CapsuleArt, warnanya dari sini hanya dipakai untuk tulisannya.
-  { id:"kapsul",   label:"Kapsul",   mood:"Surat digulung, diikat tali, lalu dikunci di dalam kapsul. Saat waktunya tiba, koinnya berputar dan kapsulnya terbuka.", edge:"#18284A", paper:"#FFFAEE", ink:"#17130E", sub:"#6B6257", by:"#8A6418", body:["#3B588C","#18284A"], flap:["#FFE9A8","#A87922"], inside:"#0A1430" },
-  // Sama, digambar BottleArt.
-  { id:"botol",    label:"Botol kaca", mood:"Surat digulung, diikat tali, lalu disimpan di botol kaca bening bersumbat gabus. Saat waktunya tiba, sumbatnya lepas dan suratnya meluncur keluar.", edge:"#8FA9B5", paper:"#FFFAEE", ink:"#17130E", sub:"#6B6257", by:"#8A6418", body:["#E4EFF3","#8FA9B5"], flap:["#EBC792","#8D5E2C"], inside:"#5E7987" },
+  // Bergambar: warnanya dari sini hanya dipakai untuk tulisannya.
+  { id:"kapsul",   label:"Kapsul",   mood:"Surat digulung, diikat tali, lalu dikunci di dalam kapsul. Saat waktunya tiba, koinnya berputar dan kapsulnya terbuka.", edge:"#18284A", paper:"#FFFAEE", ink:"#17130E", sub:"#6B6257", by:"#8A6418", body:["#3B588C","#18284A"], flap:["#FFE9A8","#A87922"], inside:"#0A1430", art:CapsuleArt, thing:"kapsul", ms:CAPSULE_MS },
+  { id:"botol",    label:"Botol kaca", mood:"Surat digulung, diikat tali, lalu disimpan di botol kaca bening bersumbat gabus. Saat waktunya tiba, sumbatnya lepas dan suratnya meluncur keluar.", edge:"#8FA9B5", paper:"#FFFAEE", ink:"#17130E", sub:"#6B6257", by:"#8A6418", body:["#E4EFF3","#8FA9B5"], flap:["#EBC792","#8D5E2C"], inside:"#5E7987", art:BottleArt, thing:"botol", ms:CAPSULE_MS },
 ];
 const envelopeOf = id => ENVELOPES.find(e=>e.id===id) || ENVELOPES[0];
-// Gaya surat gulung: id -> gambarnya. Yang tidak ada di sini digambar sebagai amplop.
-const rollArt = id => ({ kapsul:CapsuleArt, botol:BottleArt })[envelopeOf(id).id];
 const envelopeVars = e => ({ "--e-edge":e.edge, "--e-paper":e.paper, "--e-ink":e.ink, "--e-sub":e.sub, "--e-by":e.by, "--e-b1":e.body[0], "--e-b2":e.body[1], "--e-f1":e.flap[0], "--e-f2":e.flap[1], "--e-in":e.inside });
 // Saran amplop dari tema dan penerima. Duka dan cinta mengikuti tema; surat kantor selalu Resmi kecuali tema pesta.
 const THEME_ENVELOPE = { birthday:"ceria", surprise:"ceria", christmas:"ceria", love:"romantis", anniversary:"romantis", sympathy:"tenang", newbaby:"lembut", friendship:"lembut", graduation:"elegan", achievement:"elegan", promotion:"elegan", lebaran:"alam", hajj:"alam", mothersday:"lembut", fathersday:"elegan", teachersday:"ceria", fasting:"alam", iftar:"alam", newhouse:"alam", motivation:"alam" };
@@ -1473,13 +1480,13 @@ function EnvelopePicker({ form, avatar, onPick }) {
   return (
     <>
       <div className="ev-grid">
-        {ENVELOPES.filter(e=>rollArt(e.id)).map(e=>{ const Art=rollArt(e.id); return (
+        {ENVELOPES.filter(e=>e.art).map(e=>{ const Art=e.art; return (
           <button type="button" key={e.id} className={`ev-opt ev-wide ${current===e.id?"on":""}`} aria-pressed={current===e.id} onClick={()=>pick(e.id)}>
             <span className="kp-mini" aria-hidden="true"><Art seal={avatar} by={sender}/></span>
             <span><span className="ev-l">{e.label}</span><span className="ev-m">{e.mood}</span></span>
           </button>
         ); })}
-        {ENVELOPES.filter(e=>!rollArt(e.id)).map(e=>(
+        {ENVELOPES.filter(e=>!e.art).map(e=>(
           <button type="button" key={e.id} className={`ev-opt ${current===e.id?"on":""}`} style={envelopeVars(e)} aria-pressed={current===e.id} onClick={()=>pick(e.id)}>
             <span className="ev-mini" aria-hidden="true"><span/></span>
             <span className="ev-l">{e.label}</span>
@@ -1536,11 +1543,7 @@ function WaitingRoom({ capsule, cd }) {
   );
 }
 
-// Lama animasi buka surat (ms); harus sama dengan akhir animasi .lt-letter di CSS.
-const LETTER_MS = 3300;
-// Kapsul dan botol punya lebih banyak adegan; harus sama dengan akhir animasi .kp-paper di CSS, ditambah jeda untuk melihat suratnya terbentang.
-const CAPSULE_MS = 5300;
-const openMs = style => rollArt(style) ? CAPSULE_MS : LETTER_MS;
+const openMs = style => envelopeOf(style).ms || LETTER_MS;
 const lessMotion = () => !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 // Gambar kapsul mengikuti logo: ujung biru tua, gelang emas, kaca, dan surat tergulung di dalamnya. Koordinatnya 560 x 300, pusatnya 280,150.
 // Koin memegang palang yang menahan kedua belahan. Diputar 450 derajat, palangnya sejajar dengan sambungan dan kapsulnya bisa terbuka.
@@ -1695,11 +1698,11 @@ function BottleArt({ seal, by, to }) {
   );
 }
 function LetterEnvelope({ style, to, by, stamp, onStampError, seal, open, onOpen, hint, still, locked }) {
-  const ref = useRef(), Art = rollArt(style), thing = style==="botol" ? "botol" : Art ? "kapsul" : "surat";
+  const ref = useRef(), look = envelopeOf(style), Art = look.art, thing = look.thing || "surat";
   const [knocks,setKnocks]=useState(0);
   useEffect(()=>{ if(open && !still && ref.current) ref.current.scrollIntoView({ block:"center", behavior:lessMotion()?"auto":"smooth" }); },[open,still]);
   return (
-    <div className={`lt-scene ${open?"is-open":""}`} style={envelopeVars(envelopeOf(style))} ref={ref}>
+    <div className={`lt-scene ${open?"is-open":""}`} style={envelopeVars(look)} ref={ref}>
       <div className="lt-float">
         <button type="button" className="lt-btn" onClick={locked?()=>setKnocks(n=>n+1):onOpen} disabled={open} aria-label={`${to}, kamu dapat surat dari ${by}. ${locked?"Masih terkunci":"Buka surat"}`}>
           {Art ? <span key={knocks} className={`kp-card ${open?"":knocks?"kp-stuck":locked?"":"kp-idle"}`} aria-hidden="true">
