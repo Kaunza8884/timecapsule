@@ -981,6 +981,49 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 @keyframes btLevel{to{transform:none;}}
 @keyframes btAway{0%{transform:none;opacity:1;}60%{opacity:1;}100%{transform:translateX(-345px);opacity:0;}}
 @keyframes btRoll{to{transform:translateY(-35px) scale(1.55);}}
+/* Peti harta: gembok terbuka lalu jatuh -> tutup terangkat, cahaya emas keluar -> surat gulung naik, petinya turun -> sesudah itu sama dengan kapsul, hanya lebih lambat .9 detik. Akhirnya harus sama dengan CHEST_MS. */
+.kp-stage g.pt-lock{transform-origin:280px 140px;}
+.kp-stage g.pt-bow{transform-origin:302px 166px;}
+.kp-stage g.pt-star{transform-origin:314px 170px;}
+.kp-stage g.pt-lid{transform-origin:280px 112px;}
+.kp-stage g.pt-under,.kp-stage g.pt-beam{transform-origin:280px 120px;}
+.pt-under,.pt-beam,.pt-spark,.pt-shine,.pt-star{opacity:0;}
+.pt-stage .kp-roll{transform:translateY(62px) scale(.62);}
+.pt-shine{animation:ptShine 5s 1s ease-in-out infinite;}
+.pt-star{animation:ptStar 5s 1s ease-in-out infinite;}
+.kp-mini .pt-shine,.kp-mini .pt-star{animation:none;}
+.kp-idle .pt-lock{animation:kpHint 5s 2.2s ease-in-out infinite;}
+.kp-stuck .pt-lock{animation:kpStuck .55s ease-in-out;}
+.kp-stuck .pt-lid{animation:ptRattle .55s ease-in-out;}
+.is-open .pt-shine,.is-open .pt-star{visibility:hidden;}
+.is-open .pt-bow{animation:ptBow .4s .15s cubic-bezier(.3,1.5,.5,1) forwards;}
+.is-open .pt-lock{animation:ptFall .85s .6s linear forwards;}
+.is-open .pt-lid{animation:ptLid .32s 1.35s ease-in forwards;}
+.is-open .pt-under{animation:ptUnder .5s 1.67s cubic-bezier(.2,.8,.3,1.12) forwards;}
+.is-open .pt-beam{animation:ptBeam 1.9s 1.6s ease-out forwards;}
+.is-open .pt-spark{animation:ptSpark 1.4s 1.8s ease-out forwards;}
+.is-open .pt-away{animation:ptAway .75s 2.9s ease-in forwards;}
+.is-open .pt-stage .kp-glow{animation:kpGlow 2s 1.7s ease-out forwards;}
+.is-open .pt-stage .kp-shade{animation:kpOut .75s 2.9s ease-in forwards;}
+.is-open .pt-stage .kp-roll{animation:ptRise 1.65s 2.1s ease-in-out forwards;}
+.is-open .pt-stage .kp-loop{animation:kpPull .55s 3.75s ease-in forwards;}
+.is-open .pt-stage .kp-tail-l{animation:kpTailL .55s 3.75s ease-in-out forwards;}
+.is-open .pt-stage .kp-tail-r{animation:kpTailR .55s 3.75s ease-in-out forwards;}
+.is-open .pt-stage .kp-string{animation:kpDrop .6s 4.25s cubic-bezier(.5,0,.8,.5) forwards;}
+.is-open .pt-stage .kp-spare{animation:kpDown 1.1s 4.65s cubic-bezier(.45,0,.2,1) forwards;}
+.is-open .pt-stage .kp-main{animation:kpUp 1.1s 4.65s cubic-bezier(.45,0,.2,1) forwards;}
+.is-open .pt-stage .kp-paper{animation:kpSheet 1.1s 4.65s cubic-bezier(.45,0,.2,1) forwards;}
+@keyframes ptShine{0%{opacity:1;transform:none;}16%{opacity:1;transform:translateX(136px);}17%,100%{opacity:0;transform:translateX(136px);}}
+@keyframes ptStar{0%,8%{opacity:0;transform:scale(.2) rotate(0);}15%{opacity:1;transform:scale(1) rotate(45deg);}26%,100%{opacity:0;transform:scale(.2) rotate(90deg);}}
+@keyframes ptRattle{0%,100%{transform:none;}20%{transform:translateY(-4px) rotate(-.7deg);}45%{transform:none;}65%{transform:translateY(-3px) rotate(.6deg);}85%{transform:none;}}
+@keyframes ptBow{to{transform:translateY(-12px) rotate(20deg);}}
+@keyframes ptFall{0%{transform:none;opacity:1;animation-timing-function:cubic-bezier(.5,0,1,.6);}42%{transform:translateY(40px) rotate(11deg);opacity:1;animation-timing-function:ease-out;}56%{transform:translateY(29px) rotate(15deg);opacity:1;animation-timing-function:ease-in;}70%{transform:translateY(42px) rotate(19deg);opacity:1;}100%{transform:translateY(44px) rotate(19deg);opacity:0;}}
+@keyframes ptLid{0%{transform:none;opacity:1;}99%{transform:translateY(-4px) scaleY(.08);opacity:1;}100%{transform:translateY(-4px) scaleY(.08);opacity:0;}}
+@keyframes ptUnder{0%{opacity:1;transform:scaleY(.06);}100%{opacity:1;transform:none;}}
+@keyframes ptBeam{0%{opacity:0;transform:scale(.7,.1);}30%{opacity:1;transform:none;}65%{opacity:.9;}100%{opacity:0;transform:scale(1.12,1);}}
+@keyframes ptSpark{0%{opacity:0;transform:translateY(26px) scale(.7);}25%{opacity:1;}70%{opacity:1;}100%{opacity:0;transform:translateY(-62px) scale(1.12);}}
+@keyframes ptAway{0%{transform:none;opacity:1;}100%{transform:translateY(64px);opacity:0;}}
+@keyframes ptRise{0%{transform:translateY(62px) scale(.62);}50%{transform:translateY(-76px) scale(.8);}62%{transform:translateY(-76px) scale(.8);}100%{transform:translateY(-35px) scale(1.55);}}
 @media(max-width:768px){.kp-paper b,.ev-prev .kp-paper b{font-size:17px;}.kp-mini{width:112px;}.ev-wide{gap:12px;padding:10px 12px;}}
 @media(prefers-reduced-motion:reduce){.kp-card,.kp-text,.kp-stage,.kp-stage *{animation:none!important;transition:none;}}
 .suc-box.sent{max-width:400px;}
@@ -1436,6 +1479,8 @@ function LinkModal({ capsule, onClose, onPreview, onNotif }) {
 const LETTER_MS = 3300;
 // Kapsul dan botol punya lebih banyak adegan; harus sama dengan akhir animasi .kp-paper di CSS, ditambah jeda untuk melihat suratnya terbentang.
 const CAPSULE_MS = 5300;
+// Peti harta: gembok dan tutupnya butuh waktu lebih lama; harus sama dengan akhir animasi .pt-stage .kp-paper di CSS, ditambah jeda yang sama.
+const CHEST_MS = 6200;
 // Gaya surat. id disimpan bersama capsule (kolom envelope). Daftar ini satu-satunya sumber: server menerima id apa pun yang bentuknya benar
 // (lihat ENVELOPE_ID di netlify/functions/create-capsule.js), dan id yang tidak dikenal layar ini tampil sebagai amplop Klasik.
 // edge = tepi, paper = kertas depan, body = badan amplop (terang, gelap), flap = penutup (terang, gelap).
@@ -1456,6 +1501,7 @@ const ENVELOPES = [
   // Bergambar: warnanya dari sini hanya dipakai untuk tulisannya.
   { id:"kapsul",   label:"Kapsul",   mood:"Surat digulung, diikat tali, lalu dikunci di dalam kapsul. Saat waktunya tiba, koinnya berputar dan kapsulnya terbuka.", edge:"#18284A", paper:"#FFFAEE", ink:"#17130E", sub:"#6B6257", by:"#8A6418", body:["#3B588C","#18284A"], flap:["#FFE9A8","#A87922"], inside:"#0A1430", art:CapsuleArt, thing:"kapsul", ms:CAPSULE_MS },
   { id:"botol",    label:"Botol kaca", mood:"Surat digulung, diikat tali, lalu disimpan di botol kaca bening bersumbat gabus. Saat waktunya tiba, sumbatnya lepas dan suratnya meluncur keluar.", edge:"#8FA9B5", paper:"#FFFAEE", ink:"#17130E", sub:"#6B6257", by:"#8A6418", body:["#E4EFF3","#8FA9B5"], flap:["#EBC792","#8D5E2C"], inside:"#5E7987", art:BottleArt, thing:"botol", ms:CAPSULE_MS },
+  { id:"peti",     label:"Peti harta", mood:"Surat digulung, diikat tali, lalu disimpan di peti kayu bergembok emas. Saat waktunya tiba, gemboknya jatuh, petinya terbuka, dan suratnya naik bersama cahaya emas.", edge:"#74431E", paper:"#FFFAEE", ink:"#17130E", sub:"#6B6257", by:"#8A6418", body:["#A4683A","#4A2810"], flap:["#FFE9A8","#A87922"], inside:"#2A1607", art:ChestArt, thing:"peti", ms:CHEST_MS },
 ];
 const envelopeOf = id => ENVELOPES.find(e=>e.id===id) || ENVELOPES[0];
 const envelopeVars = e => ({ "--e-edge":e.edge, "--e-paper":e.paper, "--e-ink":e.ink, "--e-sub":e.sub, "--e-by":e.by, "--e-b1":e.body[0], "--e-b2":e.body[1], "--e-f1":e.flap[0], "--e-f2":e.flap[1], "--e-in":e.inside });
@@ -1692,6 +1738,97 @@ function BottleArt({ seal, by, to }) {
             {seal ? <image href={seal} x="401" y="197" width="46" height="46" preserveAspectRatio="xMidYMid slice" clipPath="url(#bt-round)"/>
               : <><text x="424" y="229.700" textAnchor="middle" className="kp-ini" fill="#FFE9A8">{initials(by)}</text><text x="424" y="228.500" textAnchor="middle" className="kp-ini" fill="#5E3E0A">{initials(by)}</text></>}
           </g>
+        </g>
+      </svg>
+    </span>
+  );
+}
+// Peti harta dari kayu tua, dilihat dari depan: tutup melengkung, sabuk besi berpaku emas, dan gembok emas berfoto pengirim. Urutan gambarnya menentukan yang
+// menutupi: bagian dalam tutup, rongga, cahaya, surat gulung, harta, lalu badan peti. Gulungannya menunggu di balik badan peti dan naik dari sana.
+const CHEST_COINS = [[128,147],[158,143],[190,146],[222,141],[254,145],[306,145],[338,141],[370,146],[402,143],[432,147],[143,136],[176,133],[208,131],[241,133],[320,133],[352,131],[385,133],[417,136],[192,122],[226,121],[334,121],[368,122]];
+const CHEST_GEMS = [[166,128,"#C02942","#FF9AA8"],[270,136,"#1E8E5A","#9BF0C4"],[296,133,"#2D5FC4","#A9C8FF"],[398,128,"#C02942","#FF9AA8"]];
+const CHEST_SPARKS = [[150,92,7],[196,52,5],[238,84,4],[326,60,6],[372,94,4],[414,58,7],[110,40,4],[452,24,5]];
+const star = (x,y,r) => `M${x} ${y-r*2}L${x+r*.45} ${y-r*.45}L${x+r*2} ${y}L${x+r*.45} ${y+r*.45}L${x} ${y+r*2}L${x-r*.45} ${y+r*.45}L${x-r*2} ${y}L${x-r*.45} ${y-r*.45}Z`;
+const Rivets = ({ at }) => <>{at.map(([x,y])=><g key={`${x} ${y}`}><circle cx={x} cy={y+1} r="3.600" fill="#17110A" fillOpacity=".6"/><circle cx={x} cy={y} r="3.200" fill="#E3B451"/><circle cx={x-.8} cy={y-1} r="1.200" fill="#FFF3C8"/></g>)}</>;
+function ChestArt({ seal, by, to }) {
+  return (
+    <span className="kp-stage pt-stage">
+      <svg viewBox="0 0 560 300" focusable="false">
+        <defs>
+          <linearGradient id="pt-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#8A5429"/><stop offset=".45" stopColor="#74431E"/><stop offset="1" stopColor="#4A2810"/></linearGradient>
+          <linearGradient id="pt-dome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5E3415"/><stop offset=".2" stopColor="#A4683A"/><stop offset=".55" stopColor="#7E4A22"/><stop offset="1" stopColor="#4F2B12"/></linearGradient>
+          <linearGradient id="pt-iron" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#7C828A"/><stop offset=".35" stopColor="#555B63"/><stop offset="1" stopColor="#2B2F35"/></linearGradient>
+          <linearGradient id="pt-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#FFF0BD"/><stop offset=".35" stopColor="#E8BA55"/><stop offset=".7" stopColor="#B8822A"/><stop offset="1" stopColor="#8A5E14"/></linearGradient>
+          <linearGradient id="pt-silk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5A1420"/><stop offset=".6" stopColor="#8E2435"/><stop offset="1" stopColor="#C4553F"/></linearGradient>
+          <linearGradient id="pt-deep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2A1607"/><stop offset="1" stopColor="#8A5A14"/></linearGradient>
+          <linearGradient id="pt-rays" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stopColor="#FFE28A" stopOpacity=".95"/><stop offset=".45" stopColor="#FFD56B" stopOpacity=".42"/><stop offset="1" stopColor="#FFD56B" stopOpacity="0"/></linearGradient>
+          <RollPaint/>
+          <clipPath id="pt-round"><circle cx="280" cy="195" r="23"/></clipPath>
+          <clipPath id="pt-face"><rect x="238" y="160" width="84" height="78" rx="17"/></clipPath>
+        </defs>
+        <ellipse className="kp-shade" cx="280" cy="264" rx="226" ry="18" fill="url(#kp-dark)"/>
+      </svg>
+      {to && <Unrolled to={to}/>}
+      <svg viewBox="0 0 560 300" focusable="false">
+        <g className="pt-away">
+          <g className="pt-under">
+            <path d="M92 122V52C92 22 132 6 178 6H382C428 6 468 22 468 52V122Z" fill="url(#pt-dome)" stroke="#2F1808" strokeWidth="2"/>
+            <path d="M108 122V58C108 34 142 20 182 20H378C418 20 452 34 452 58V122Z" fill="url(#pt-silk)" stroke="#D7A33C" strokeWidth="3"/>
+            <path d="M196 22V122M280 20V122M364 22V122" stroke="#3E0C16" strokeOpacity=".5" strokeWidth="3"/>
+            <path d="M200 23V122M284 21V122M368 23V122" stroke="#E98A7C" strokeOpacity=".35" strokeWidth="1.500"/>
+          </g>
+          <path d="M100 118H460L470 156H90Z" fill="url(#pt-deep)"/>
+        </g>
+        <g className="kp-glow"><ellipse cx="280" cy="130" rx="210" ry="130" fill="url(#kp-light)"/></g>
+        <g className="pt-beam">
+          <path d="M112 146L-6 -84H566L448 146Z" fill="url(#pt-rays)"/>
+          <path d="M170 146L96 -84H176L214 146ZM262 146L244 -84H316L298 146ZM346 146L384 -84H464L390 146Z" fill="url(#pt-rays)" fillOpacity=".7"/>
+        </g>
+        <TiedRoll/>
+        <g className="pt-away">
+          {CHEST_COINS.slice().reverse().map(([x,y])=><g key={`${x} ${y}`}><ellipse cx={x} cy={y+3} rx="18" ry="8" fill="#8A5E14"/><ellipse cx={x} cy={y} rx="18" ry="8" fill="#F0C661" stroke="#9A6B1B" strokeWidth="1"/><ellipse cx={x-1} cy={y-.5} rx="11.500" ry="4.500" fill="none" stroke="#FFF0BD" strokeWidth="1.300"/></g>)}
+          {CHEST_GEMS.map(([x,y,c,l])=><g key={x}><path d={`M${x-11} ${y-2}L${x-6} ${y-9}H${x+6}L${x+11} ${y-2}L${x} ${y+10}Z`} fill={c} stroke="#1B0E05" strokeOpacity=".5"/><path d={`M${x-11} ${y-2}H${x+11}M${x-4} ${y-2}L${x} ${y+9}L${x+4} ${y-2}L${x} ${y-9}Z`} fill={l} fillOpacity=".45" stroke={l} strokeWidth=".8"/></g>)}
+          <path d="M94 152H466L458 258A7 7 0 0 1 451 264H109A7 7 0 0 1 102 258Z" fill="url(#pt-wood)" stroke="#2F1808" strokeWidth="2"/>
+          <path d="M98 192H462M100 222H460" stroke="#2F1808" strokeOpacity=".75" strokeWidth="2.500"/>
+          <path d="M98 194.500H462M100 224.500H460" stroke="#C48A55" strokeOpacity=".4" strokeWidth="1.200"/>
+          <path d="M116 178C150 173 190 183 236 177M330 181C370 175 410 184 446 178M112 208C160 213 200 203 246 209M322 207C360 213 404 203 448 210M118 238C164 233 204 243 250 237M316 240C366 234 404 244 444 238" fill="none" stroke="#3A1F0C" strokeOpacity=".5" strokeWidth="1.500" strokeLinecap="round"/>
+          <path d="M94 152H113L120 264H109A7 7 0 0 1 102 258ZM466 152H447L440 264H451A7 7 0 0 0 458 258Z" fill="url(#pt-iron)" stroke="#1C1F23" strokeWidth="1"/>
+          <path d="M152 152H180L181 264H156ZM408 152H380L379 264H404Z" fill="url(#pt-iron)" stroke="#1C1F23" strokeWidth="1"/>
+          <path d="M101 248H459L458 258A7 7 0 0 1 451 264H109A7 7 0 0 1 102 258Z" fill="url(#pt-iron)" stroke="#1C1F23" strokeWidth="1"/>
+          <rect x="88" y="150" width="384" height="15" rx="4" fill="url(#pt-iron)" stroke="#1C1F23" strokeWidth="1"/>
+          <path d="M92 152.500H468" stroke="#E3B451" strokeWidth="2" strokeLinecap="round"/>
+          <Rivets at={[[103,158],[457,158],[166,158],[394,158],[167,182],[168,208],[168,234],[393,182],[392,208],[392,234],[112,256],[448,256],[168,256],[392,256],[224,256],[280,256],[336,256]]}/>
+        </g>
+        <g className="pt-spark">{CHEST_SPARKS.map(([x,y,r])=><path key={x} d={star(x,y,r)} fill="#FFF3C8" stroke="#E3B451" strokeWidth=".8"/>)}</g>
+        <g className="pt-lid">
+          <path d="M88 152V112C88 72 130 50 178 50H382C430 50 472 72 472 112V152Z" fill="url(#pt-dome)" stroke="#2F1808" strokeWidth="2"/>
+          <path d="M104 80C150 74 410 74 456 80M91 108H469" fill="none" stroke="#2F1808" strokeOpacity=".7" strokeWidth="2.500"/>
+          <path d="M104 82.500C150 76.500 410 76.500 456 82.500M91 110.500H469" fill="none" stroke="#D39A63" strokeOpacity=".4" strokeWidth="1.200"/>
+          <path d="M196 64C230 60 270 68 300 63M188 94C226 99 262 89 306 95M110 124C130 120 142 128 150 124M190 124C214 129 234 119 250 125M312 124C334 119 356 129 376 123M330 92C346 96 360 90 372 94" fill="none" stroke="#3A1F0C" strokeOpacity=".5" strokeWidth="1.500" strokeLinecap="round"/>
+          <path d="M88 152V112C88 96 95 82 107 72L117 84C110 92 107 101 107 112V152ZM472 152V112C472 96 465 82 453 72L443 84C450 92 453 101 453 112V152Z" fill="url(#pt-iron)" stroke="#1C1F23" strokeWidth="1"/>
+          <path d="M152 152V53C160 51 170 50 180 50V152ZM408 152V53C400 51 390 50 380 50V152Z" fill="url(#pt-iron)" stroke="#1C1F23" strokeWidth="1"/>
+          <path d="M130 62C150 55 166 54 184 54H376C394 54 410 55 430 62" fill="none" stroke="#FFD9A6" strokeOpacity=".45" strokeWidth="3" strokeLinecap="round"/>
+          <rect x="84" y="136" width="392" height="15" rx="4" fill="url(#pt-iron)" stroke="#1C1F23" strokeWidth="1"/>
+          <path d="M88 138.500H472" stroke="#E3B451" strokeWidth="2" strokeLinecap="round"/>
+          <Rivets at={[[97,144],[463,144],[166,144],[394,144],[166,66],[166,92],[166,118],[394,66],[394,92],[394,118],[98,112],[462,112]]}/>
+          <path d="M250 112H310V146A8 8 0 0 1 302 154H258A8 8 0 0 1 250 146Z" fill="#8F6420" stroke="#4E340A" strokeWidth="1.500"/>
+          <path d="M255 116.500H305" stroke="#E8BA55" strokeOpacity=".9" strokeWidth="2" strokeLinecap="round"/>
+        </g>
+        <g className="pt-lock">
+          <rect x="242" y="166" width="84" height="78" rx="17" fill="#140C04" fillOpacity=".38"/>
+          <g className="pt-bow">
+            <path d="M258 168V146A22 22 0 0 1 302 146V168" fill="none" stroke="#6E4A10" strokeWidth="13" strokeLinecap="round"/>
+            <path d="M258 168V146A22 22 0 0 1 302 146V168" fill="none" stroke="#DDAE4C" strokeWidth="9.500" strokeLinecap="round"/>
+            <path d="M255.500 164V146A24.500 24.500 0 0 1 288 123" fill="none" stroke="#FFF3C8" strokeOpacity=".9" strokeWidth="2.200" strokeLinecap="round"/>
+          </g>
+          <rect x="238" y="160" width="84" height="78" rx="17" fill="url(#pt-gold)" stroke="#7A5210" strokeWidth="2"/>
+          <rect x="243" y="165" width="74" height="68" rx="13" fill="none" stroke="#FFF6D8" strokeOpacity=".65" strokeWidth="1.500"/>
+          <circle cx="280" cy="195" r="27" fill="url(#kp-face)" stroke="#7A5210" strokeWidth="1.500"/>
+          {seal ? <image href={seal} x="257" y="172" width="46" height="46" preserveAspectRatio="xMidYMid slice" clipPath="url(#pt-round)"/>
+            : <><text x="280" y="204.700" textAnchor="middle" className="kp-ini" fill="#FFE9A8">{initials(by)}</text><text x="280" y="203.500" textAnchor="middle" className="kp-ini" fill="#5E3E0A">{initials(by)}</text></>}
+          <path d="M280 224.500a3.600 3.600 0 0 1 1.800 6.700l1 4.300h-5.600l1-4.300a3.600 3.600 0 0 1 1.800-6.700Z" fill="#3E2606"/>
+          <g clipPath="url(#pt-face)"><g className="pt-shine"><path d="M192 244L222 154H240L210 244ZM218 244L248 154H253L223 244Z" fill="#fff" fillOpacity=".7"/></g></g>
+          <g className="pt-star"><path d={star(314,170,9)} fill="#fff" stroke="#FFE9A8" strokeWidth="1"/></g>
         </g>
       </svg>
     </span>
@@ -1969,7 +2106,7 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
       </div>
 
       <div className="card" style={{animationDelay:".1s"}}>
-        <div className="card-ttl">✉️ Amplop, kapsul, atau botol</div><div className="card-sub">Pilih sesuai suasana. Saran mengikuti tema dan penerimamu.</div>
+        <div className="card-ttl">✉️ Bentuk surat</div><div className="card-sub">Pilih sesuai suasana. Saran mengikuti tema dan penerimamu.</div>
         <EnvelopePicker form={form} avatar={avatar} onPick={id=>setForm(f=>({...f,envelope:id}))}/>
       </div>
 
