@@ -220,7 +220,7 @@ function validateFile(f){ if(!ALLOWED_IMG.includes(f.type)) return "Format tidak
 
 /* ═══════════ CSS ═══════════ */
 const css = `
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Outfit:wght@300;400;500;600;700&family=Great+Vibes&family=Playfair+Display:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Outfit:wght@300;400;500;600;700&family=Great+Vibes&family=Caveat:wght@500&family=Playfair+Display:wght@400;500&display=swap');
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 html{scroll-behavior:smooth;}
 body{font-family:'Outfit',sans-serif;background:#F7F4EF;color:#0F0E0C;min-height:100vh;}
@@ -1024,6 +1024,24 @@ textarea{resize:vertical;min-height:90px;line-height:1.6;}
 @keyframes ptSpark{0%{opacity:0;transform:translateY(26px) scale(.7);}25%{opacity:1;}70%{opacity:1;}100%{opacity:0;transform:translateY(-62px) scale(1.12);}}
 @keyframes ptAway{0%{transform:none;opacity:1;}100%{transform:translateY(64px);opacity:0;}}
 @keyframes ptRise{0%{transform:translateY(62px) scale(.62);}50%{transform:translateY(-76px) scale(.8);}62%{transform:translateY(-76px) scale(.8);}100%{transform:translateY(-35px) scale(1.55);}}
+/* Isi surat yang ditulis bolpoin: seluruh tulisannya sudah ada di halaman; yang bergerak hanya tirainya (mask) dan bolpoinnya. */
+.pn{position:relative;margin:0 -16px;padding:0 16px;overflow-x:clip;}
+.pn-ink{font-family:'Caveat','Segoe Print','Bradley Hand',cursive;font-size:29px;font-weight:500;line-height:1.5;color:#1F3A8A;}
+.pn-ink.wait{-webkit-mask:linear-gradient(#000,#000) 0 0/0 0 no-repeat;mask:linear-gradient(#000,#000) 0 0/0 0 no-repeat;}
+.pn-pen{position:absolute;left:0;top:0;width:74px;height:74px;pointer-events:none;filter:drop-shadow(5px 7px 4px rgba(39,28,12,.22));transition:opacity .35s;}
+.pn-pen.off{opacity:0;}
+.pn-all{display:inline-flex;align-items:center;min-height:44px;margin-top:10px;padding:0 16px;border:1px solid rgba(173,126,40,.35);border-radius:10px;background:#FFFDF8;color:#6B4E16;font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;cursor:pointer;}
+.pn .pn-all{position:sticky;bottom:14px;box-shadow:0 4px 14px rgba(39,28,12,.14);}
+.pn-all:hover{background:#FBF3E0;}
+.pn-all:focus-visible,.pn-opt:focus-visible{outline:3px solid #D7A33C;outline-offset:2px;}
+.pn-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.pn-opt{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border:2px solid rgba(0,0,0,.08);border-radius:12px;background:#fff;color:#17130E;font-family:'Outfit',sans-serif;text-align:left;cursor:pointer;transition:border-color .18s,background .18s;}
+.pn-opt:hover{border-color:#D7A33C;}
+.pn-opt.on{border-color:#C9922F;background:#FBF3E0;}
+.pn-opt .pn-ink{font-size:25px;line-height:1.15;}
+.pn-opt .rv-msg{font-size:21px;line-height:1.35;}
+.pn-demo{margin-top:12px;padding:18px 20px;border-radius:14px;background:#FFFDF8;border:1px solid rgba(173,126,40,.18);}
+@media(max-width:768px){.pn-ink{font-size:26px;}.pn-opts{grid-template-columns:1fr;}}
 @media(max-width:768px){.kp-paper b,.ev-prev .kp-paper b{font-size:17px;}.kp-mini{width:112px;}.ev-wide{gap:12px;padding:10px 12px;}}
 @media(prefers-reduced-motion:reduce){.kp-card,.kp-text,.kp-stage,.kp-stage *{animation:none!important;transition:none;}}
 .suc-box.sent{max-width:400px;}
@@ -1503,7 +1521,12 @@ const ENVELOPES = [
   { id:"botol",    label:"Botol kaca", mood:"Surat digulung, diikat tali, lalu disimpan di botol kaca bening bersumbat gabus. Saat waktunya tiba, sumbatnya lepas dan suratnya meluncur keluar.", edge:"#8FA9B5", paper:"#FFFAEE", ink:"#17130E", sub:"#6B6257", by:"#8A6418", body:["#E4EFF3","#8FA9B5"], flap:["#EBC792","#8D5E2C"], inside:"#5E7987", art:BottleArt, thing:"botol", ms:CAPSULE_MS },
   { id:"peti",     label:"Peti harta", mood:"Surat digulung, diikat tali, lalu disimpan di peti kayu bergembok emas. Saat waktunya tiba, gemboknya jatuh, petinya terbuka, dan suratnya naik bersama cahaya emas.", edge:"#74431E", paper:"#FFFAEE", ink:"#17130E", sub:"#6B6257", by:"#8A6418", body:["#A4683A","#4A2810"], flap:["#FFE9A8","#A87922"], inside:"#2A1607", art:ChestArt, thing:"peti", ms:CHEST_MS },
 ];
-const envelopeOf = id => ENVELOPES.find(e=>e.id===id) || ENVELOPES[0];
+// Cara isi surat muncul sesudah dibuka: langsung jadi, atau ditulis bolpoin. Pilihan kedua disimpan sebagai akhiran pada id gaya surat
+// (mis. "peti-tulis"), karena kolom envelope dan server sudah menerima bentuk itu; jadi tanpa kolom baru. Gaya surat baru tidak boleh berakhiran ini.
+const PEN = "-tulis";
+const penned = id => typeof id==="string" && id.endsWith(PEN);
+const shapeId = id => penned(id) ? id.slice(0,-PEN.length) : id;
+const envelopeOf = id => ENVELOPES.find(e=>e.id===shapeId(id)) || ENVELOPES[0];
 const envelopeVars = e => ({ "--e-edge":e.edge, "--e-paper":e.paper, "--e-ink":e.ink, "--e-sub":e.sub, "--e-by":e.by, "--e-b1":e.body[0], "--e-b2":e.body[1], "--e-f1":e.flap[0], "--e-f2":e.flap[1], "--e-in":e.inside });
 // Saran amplop dari tema dan penerima. Duka dan cinta mengikuti tema; surat kantor selalu Resmi kecuali tema pesta.
 const THEME_ENVELOPE = { birthday:"ceria", surprise:"ceria", christmas:"ceria", love:"romantis", anniversary:"romantis", sympathy:"tenang", newbaby:"lembut", friendship:"lembut", graduation:"elegan", achievement:"elegan", promotion:"elegan", lebaran:"alam", hajj:"alam", mothersday:"lembut", fathersday:"elegan", teachersday:"ceria", fasting:"alam", iftar:"alam", newhouse:"alam", motivation:"alam" };
@@ -1837,6 +1860,9 @@ function ChestArt({ seal, by, to }) {
 function LetterEnvelope({ style, to, by, stamp, onStampError, seal, open, onOpen, hint, still, locked }) {
   const ref = useRef(), look = envelopeOf(style), Art = look.art, thing = look.thing || "surat";
   const [knocks,setKnocks]=useState(0);
+  // Huruf tulisan tangannya diambil selagi suratnya belum dibuka, supaya sudah siap saat bolpoin mulai menulis.
+  const byPen = penned(style);
+  useEffect(()=>{ if(byPen) document.fonts?.load?.("500 29px Caveat").catch(()=>{}); },[byPen]);
   useEffect(()=>{ if(open && !still && ref.current) ref.current.scrollIntoView({ block:"center", behavior:lessMotion()?"auto":"smooth" }); },[open,still]);
   return (
     <div className={`lt-scene ${open?"is-open":""}`} style={envelopeVars(look)} ref={ref}>
@@ -1869,6 +1895,93 @@ function LetterEnvelope({ style, to, by, stamp, onStampError, seal, open, onOpen
       </div>
       <div className="lt-hint" aria-live="polite">{open ? `Membuka ${thing}…` : locked&&knocks ? KNOCK_LINES[(knocks-1)%KNOCK_LINES.length] : hint||`Ketuk ${thing} untuk membukanya`}</div>
     </div>
+  );
+}
+
+// Bolpoin menulis isi surat baris demi baris. Teksnya utuh sejak awal (pembaca layar dan salin teks tetap jalan); yang dibuka sedikit demi sedikit
+// hanya tirainya. Kalau letak barisnya tidak bisa diukur, atau gerakan dikurangi di perangkat penerima, suratnya langsung tampil penuh.
+const PEN_CHAR_MS = 55, PEN_MIN_MS = 1800, PEN_MAX_MS = 30000, PEN_LINE_MS = 170;
+function penLines(el) {
+  const range = document.createRange(); range.selectNodeContents(el);
+  if (!range.getClientRects) return [];
+  const box = el.getBoundingClientRect(), high = parseFloat(getComputedStyle(el).lineHeight) || 40, lines = [];
+  for (const r of range.getClientRects()) {
+    if (r.width < 1) continue;
+    const top = r.top-box.top+r.height/2-high/2, last = lines[lines.length-1];
+    // Satu baris bisa terdiri dari beberapa potongan (emoji, huruf lain): digabung.
+    if (last && Math.abs(last.top-top) < high/2) { last.left=Math.min(last.left,r.left-box.left); last.right=Math.max(last.right,r.right-box.left); }
+    else lines.push({ top, high, left:r.left-box.left, right:r.right-box.left });
+  }
+  return lines;
+}
+// follow = layar ikut turun bersama bolpoin, sampai penerima menggulir atau menyentuh sendiri; sesudah itu layarnya milik penerima.
+const PEN_HANDS = ["wheel","touchstart","pointerdown","keydown"];
+function PennedMessage({ text, follow }) {
+  const ink = useRef(), pen = useRef();
+  const [writing,setWriting]=useState(()=>!lessMotion());
+  useEffect(()=>{
+    const el=ink.current;
+    if (!writing || !el) return;
+    let lines=penLines(el), frame=0, away=0, last=0, done=0, lead=!!follow;
+    if (!lines.length) { setWriting(false); return; }
+    const cover = value => { el.style.webkitMaskImage=el.style.maskImage=value; };
+    const size = (images,sizes,places) => { cover(images); for (const p of ["webkitMask","mask"]) { el.style[p+"Repeat"]="no-repeat"; el.style[p+"Size"]=sizes; el.style[p+"Position"]=places; } };
+    const clear = () => { for (const p of ["webkitMask","mask"]) for (const k of ["Image","Repeat","Size","Position"]) el.style[p+k]=""; };
+    // done = bagian yang sudah ditulis (0 sampai 1), supaya ukuran layar yang berubah di tengah jalan tidak mengulang dari awal.
+    const wide = () => lines.reduce((n,l)=>n+l.right-l.left,0);
+    const time = Math.min(PEN_MAX_MS, Math.max(PEN_MIN_MS, text.length*PEN_CHAR_MS));
+    let rest=0, at=-1;
+    const draw = () => {
+      let left=done*wide(), i=0;
+      while (i<lines.length-1 && left>=lines[i].right-lines[i].left) { left-=lines[i].right-lines[i].left; i++; }
+      const l=lines[i], x=Math.min(l.right,l.left+left);
+      size("linear-gradient(#000,#000),linear-gradient(90deg,#000 calc(100% - 8px),transparent)", `100% ${Math.max(0,l.top)}px,${x+8}px ${l.high}px`, `0 0,0 ${l.top}px`);
+      if (pen.current) pen.current.style.transform=`translate(${el.offsetLeft+x}px,${el.offsetTop+l.top+l.high*.68-74+Math.sin(x/4)*4}px)`;
+      return i;
+    };
+    const step = now => {
+      const dt=Math.min(50, last ? now-last : 0); last=now;
+      const i=draw(), top=el.getBoundingClientRect().top+lines[i].top;
+      // Pindah baris: bolpoin berhenti sebentar. Baris yang belum terlihat di layar menunggu sampai penerima menggulir ke sana.
+      const low=top+lines[i].high;
+      if (i!==at) { if (at>=0) rest=PEN_LINE_MS; at=i; if (lead && low>window.innerHeight*.72) window.scrollBy({ top:low-window.innerHeight*.5, behavior:"smooth" }); }
+      if (rest>0) rest-=dt; else if (low<=window.innerHeight) done+=dt/time;
+      if (done<1) { frame=requestAnimationFrame(step); return; }
+      cover("none"); pen.current?.classList.add("off"); away=setTimeout(()=>setWriting(false),350);
+    };
+    draw(); frame=requestAnimationFrame(step);
+    const hands = () => { lead=false; };
+    for (const k of PEN_HANDS) window.addEventListener(k,hands,{ passive:true });
+    const again = () => { const next=penLines(el); if (next.length) lines=next; };
+    window.addEventListener("resize",again); document.fonts?.addEventListener?.("loadingdone",again);
+    return () => { cancelAnimationFrame(frame); clearTimeout(away); clear(); for (const k of PEN_HANDS) window.removeEventListener(k,hands); window.removeEventListener("resize",again); document.fonts?.removeEventListener?.("loadingdone",again); };
+  },[writing,text,follow]);
+  return (
+    <div className="pn">
+      <div className={`rv-msg pn-ink${writing?" wait":""}`} ref={ink}>{text}</div>
+      {writing && <>
+        <svg className="pn-pen" ref={pen} viewBox="0 0 74 74" aria-hidden="true">
+          <g transform="rotate(42 0 74)"><path d="M0 74L-3.4 62H3.4Z" fill="#C9CED6"/><path d="M-1.1 70L0 74L1.1 70Z" fill="#1F3A8A"/><path d="M-3.4 62L-5.4 50H5.4L3.4 62Z" fill="#D7A33C"/><path d="M-5.4 50V2Q-5.4-4 0-4T5.4 2V50Z" fill="#1B2F6E"/><path d="M-3 48V3Q-3 0-1.2-1V48Z" fill="#fff" opacity=".28"/><path d="M-5.4 14H5.4V18H-5.4Z" fill="#F1C761"/><path d="M5.4 4H8.4V32L6.9 35L5.4 32Z" fill="#D7A33C"/><path d="M-2.4-4V-10Q-2.4-11.6 0-11.6T2.4-10V-4Z" fill="#D7A33C"/></g>
+        </svg>
+        <button type="button" className="pn-all" onClick={()=>setWriting(false)}>Tampilkan semua</button>
+      </>}
+    </div>
+  );
+}
+// Pilihan pengirim. Contohnya memakai pesan yang sedang ditulis (bagian awalnya), dan tidak berulang selama pengirim mengetik.
+const PEN_SAMPLE = "Semoga kamu sehat, bahagia, dan tetap berani mengejar mimpimu.";
+function ArrivalPicker({ on, message, onPick }) {
+  const [demo,setDemo]=useState(null);
+  const play = () => setDemo(d=>({ n:(d?.n||0)+1, text:message.trim().slice(0,120)||PEN_SAMPLE }));
+  return (
+    <>
+      <div className="pn-opts">
+        <button type="button" className={`pn-opt ${on?"":"on"}`} aria-pressed={!on} onClick={()=>{ setDemo(null); onPick(false); }}><span className="rv-msg">Langsung jadi</span><span className="ev-m">Isi surat tampil utuh begitu dibuka.</span></button>
+        <button type="button" className={`pn-opt ${on?"on":""}`} aria-pressed={on} onClick={()=>{ onPick(true); play(); }}><span className="pn-ink">Ditulis bolpoin</span><span className="ev-m">Muncul sedikit demi sedikit, seperti sedang ditulis tangan. Penerima bisa menekan Tampilkan semua.</span></button>
+      </div>
+      {on && <>{demo && <div className="pn-demo"><PennedMessage key={demo.n} text={demo.text}/></div>}
+        <button type="button" className="pn-all" onClick={play}>{demo ? "Putar contohnya lagi" : "Lihat contohnya"}</button></>}
+    </>
   );
 }
 
@@ -1963,7 +2076,7 @@ function ReceiverPage({ capsule, onBack, onUnlock }) {
                 <div className="rv-av">{senderAvatar ? <img src={senderAvatar} alt=""/> : initials(capsule.from)}</div>
                 <div style={{minWidth:0}}><div className="rv-from-l">Pesan dari</div><div className="rv-from-n">{capsule.from}{capsule.company?` · ${capsule.company}`:""}</div></div>
               </div>
-              <div className="rv-msg">{capsule.message}</div>
+              {penned(capsule.envelope) ? <PennedMessage text={capsule.message||""} follow/> : <div className="rv-msg">{capsule.message}</div>}
               {capsule.images?.length>0 && <div className="rv-imgs">{capsule.images.map((s,i)=><img key={i} src={s} alt=""/>)}</div>}
               <div className="rv-foot">
                 <span>Dikirim via CapsuleMe ✦</span>
@@ -2015,7 +2128,7 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
     const contact = form.email.trim();
     // Tanggal buka disimpan lengkap dengan zona waktu, supaya server dan penerima membaca jam yang sama.
     let accountName=""; try { accountName=JSON.parse(sessionStorage.getItem("capsuleme_sender")||"{}").name||""; } catch {}
-    const c = { id:Date.now(), from:form.from.trim()||accountName||"Pengirim", company:form.company, to:form.to.trim(), email:contact, message:form.message, theme:form.theme, openAt:new Date(form.openAt).toISOString(), images:withoutPhotos?[]:images.map(i=>i.url), recipientType:form.recipientType, avatar:avatar||"", envelope:form.envelope||suggestEnvelope(form), teaser:form.teaser.trim(), createdAt:new Date().toISOString() };
+    const c = { id:Date.now(), from:form.from.trim()||accountName||"Pengirim", company:form.company, to:form.to.trim(), email:contact, message:form.message, theme:form.theme, openAt:new Date(form.openAt).toISOString(), images:withoutPhotos?[]:images.map(i=>i.url), recipientType:form.recipientType, avatar:avatar||"", envelope:(form.envelope||suggestEnvelope(form))+(form.penned?PEN:""), teaser:form.teaser.trim(), createdAt:new Date().toISOString() };
     // Semua capsule dikirim ke server. Email/WA hanya kontak, bukan syarat penyimpanan.
     let serverDown = false;
     try {
@@ -2137,6 +2250,11 @@ function CreateForm({ setCapsules, onSuccess, credits, spendCredit, onServerCred
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/gif,image/webp" multiple style={{display:"none"}} onChange={handleUpload}/>
           {images.length>0 && <div className="previews">{images.map((img,i)=><div key={i} className="prev"><img src={img.url} alt=""/><button className="prev-rm" onClick={()=>setImages(p=>p.filter((_,j)=>j!==i))}>✕</button></div>)}</div>}
         </div>
+      </div>
+
+      <div className="card" style={{animationDelay:".14s"}}>
+        <div className="card-ttl">🖊️ Cara isi surat muncul</div><div className="card-sub">Yang dilihat penerima sesudah suratnya terbuka</div>
+        <ArrivalPicker on={!!form.penned} message={form.message} onPick={on=>setForm(f=>({...f,penned:on}))}/>
       </div>
 
       <div className="card" style={{animationDelay:".16s"}}>
